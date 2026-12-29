@@ -275,6 +275,17 @@ body[data-mode] #lecon,body[data-v=home] #lecon{bottom:26px}body[data-v=home] #l
 @media(min-width:1181px) and (min-height:701px){body:not(.mains) #sys{transform:translateY(-30%)}}
 
 @media(prefers-reduced-motion:no-preference){button,.pv,#ret,#lsrc{transition:scale .12s ease-out}:is(button,.bt,.pv,#ret,#lsrc,#osrc):active{scale:.96}}
+
+#bas{height:52px;bottom:16px;width:min(620px,calc(100% - 48px))}#bas label{gap:14px;padding:0 14px 0 16px}#bas label b{font-size:23px}#pct{font-size:16px}
+#ecl{height:40px}#ecl::-webkit-slider-runnable-track{height:6px}#ecl::-moz-range-track{height:6px}#ecl::-webkit-slider-thumb{width:22px;height:34px;margin-top:-14px;background:linear-gradient(90deg,#0000 7px,#fff 0 9px,#0000 0 13px,#fff 0 15px,#0000 0) center/22px 14px no-repeat var(--acc)}#ecl::-moz-range-thumb{width:22px;height:34px}
+#mains1{font-size:16px;gap:8px;padding:0 18px 0 12px;min-height:52px}#mains1 svg{width:30px;height:30px}
+body.mains #bas{width:min(480px,calc(100% - 40px))}
+body.mains :is(.pv,#lsrc){min-height:52px}
+#lecon{bottom:82px}body[data-mode] #lecon,body[data-v=home] #lecon{bottom:18px}
+@media(min-width:701px) and (max-width:1180px){#bas{left:50%;transform:translateX(-50%)}body:not(.mains):not([data-mode]) #bas{width:min(620px,calc(100% - 48px))}body.mains #bas{left:24px;transform:none;width:min(480px,calc(100% - 230px))}}
+@media(max-width:700px){#bas,body.mains #bas{left:16px;transform:none;width:calc(100% - 32px);bottom:14px}#chif{bottom:78px}#fiche{bottom:78px}}
+@media(min-width:701px) and (max-width:1180px) and (min-height:501px) and (max-height:760px){body.mains #sys{bottom:80px}}
+@media(min-width:1181px) and (min-height:701px) and (max-height:800px){body.mains #sys{bottom:80px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head><body data-v="home">
@@ -1111,8 +1122,8 @@ S.background=null;
 function cotes(a){const {g,Y}=S.userData;let k=a.cotes;for(const x in FL)if(FL[x].cotes)FL[x].cotes.visible=false;
  if(!k){k=a.cotes=new T.Group;const x0=-a.L/2,x1=a.L/2,z1=a.l/2,zz=z1+1,xx=x0-1.7,li=(p,q)=>{const m=new T.Mesh(new T.BoxGeometry(Math.abs(q[0]-p[0])+.05,.01,Math.abs(q[1]-p[1])+.05),new T.MeshBasicMaterial({color:'#c4161c'}));m.position.set((p[0]+q[0])/2,Y+.04,(p[1]+q[1])/2);k.add(m)};
   li([x0,zz],[x1,zz]);li([x0,zz-.4],[x0,zz+.4]);li([x1,zz-.4],[x1,zz+.4]);li([xx,-z1],[xx,z1]);li([xx-.4,-z1],[xx+.4,-z1]);li([xx-.4,z1],[xx+.4,z1]);
-  const mot=(t,x,z,ry)=>{const m=new T.Mesh(new T.PlaneGeometry(a.R*.29,a.R*.0725),new T.MeshBasicMaterial({map:toile(512,128,h=>{h.fillStyle='#c4161c';h.font='600 84px "Saira Semi Condensed","Arial Narrow",sans-serif';h.textAlign='center';h.fillText(t,256,94)}).map,transparent:true,depthWrite:false}));m.rotation.set(-PI/2,0,ry);m.position.set(x,Y+.03,z);k.add(m)};
-  mot(a.L+' m',0,zz+a.R*.06,0);mot(a.l+' m',xx-a.R*.06,0,-PI/2);g.add(k)}
+  const ht=Math.max(a.l+3,a.L*.65+3)*.058,mot=(t,x,z,ry)=>{const m=new T.Mesh(new T.PlaneGeometry(ht*4,ht),new T.MeshBasicMaterial({map:toile(512,128,h=>{h.fillStyle='#c4161c';h.font='600 84px "Saira Semi Condensed","Arial Narrow",sans-serif';h.textAlign='center';h.fillText(t,256,94)}).map,transparent:true,depthWrite:false}));m.rotation.set(-PI/2,0,ry);m.position.set(x,Y+.03,z);k.add(m)};
+  mot(a.L+' m',0,zz+ht*.85,0);mot(a.l+' m',xx-ht*.85,0,-PI/2);g.add(k)}
  S.userData.cotes=k}
 cotes(A);
 {}
@@ -1715,6 +1726,8 @@ function elan(dt){const tenu=!!dr||mode==='pince';if(tenu){if(!ELAN.av)ELAN.v=0;
 // Une carte s'ouvre depuis ce qui l'a appelee : la piece ou le bouton.
 function surgit(el,x,y){if(!el.animate)return;const q=el.getBoundingClientRect();if(!q.width)return;el.style.transformOrigin=Math.round(x-q.left)+'px '+Math.round(y-q.top)+'px';el.animate(calme?[{opacity:0},{opacity:1}]:[{opacity:0,transform:'scale(.86)'},{opacity:1,transform:'none'}],{duration:calme?120:280,easing:'cubic-bezier(.2,.9,.25,1)'})}
 const depuisB=(el,b)=>{const q=$(b).getBoundingClientRect();surgit(el,q.left+q.width/2,q.top+q.height/2)};
+function placeCotes(){const W=innerWidth,H=innerHeight,tel=W<=700,ras=!tel&&H<=500,haut=tel?250:ras?112:84,bas=H-(tel?262:ras?84:82),large=W-(tel?28:ras?60:W<=1180?500:680),c=Math.abs(Math.cos(E.yaw)),s=Math.abs(Math.sin(E.yaw)),ht=Math.max(A.l+3,A.L*.65+3)*.058,ex=A.L/2+1.7+ht*1.4,ez=A.l/2+1+ht*1.4,hx=c*ex+s*ez,hy=s*ex+c*ez,fv=Math.tan(cam.fov*PI/360),a=cam.aspect;
+ return {R:Math.max(2*hy/(bas-haut),2*hx/large)*H/2*Math.min(a*(a<1?1.16:.96),1.75),oy:H/2-(haut+bas)/2}}
 function pas(dt){elan(dt);if(accueil&&!calme)E.yT+=dt*.07;const k=1-Math.exp(-dt*9),k2=1-Math.exp(-dt*5);
  E.e+=(E.eT-E.e)*k;E.yaw+=(E.yT-E.yaw)*k;E.pit+=(E.pT-E.pit)*k;E.z+=(E.zT-E.z)*k;
  const pc=Math.round(E.eT*100);if(+$('ecl').value!==pc)$('ecl').value=pc;$('pct').textContent=pc+' %';$('ecl').style.setProperty('--q',pc+'%');
@@ -1728,9 +1741,10 @@ function pas(dt){elan(dt);if(accueil&&!calme)E.yT+=dt*.07;const k=1-Math.exp(-dt
  modes(dt);pivot.updateMatrixWorld(true);
  // cadrage : tout l'avion, ou la pièce choisie
  let R0=A.R+A.top*Math.sin(Math.abs(E.pit))**2*(1-E.e)+E.e*A.RE;tc.set(0,A.cy,0);if(E.sel){const m=E.sel.m[0];milieu(E.sel,m,tc);R0=Math.max(m.r*2.2,.9)}else if(V.pres){const c=vv.set(0,0,0);let R1=0;for(const m of V.pres.m)c.add(milieu(V.pres,m,tc));c.divideScalar(V.pres.m.length);for(const m of V.pres.m)R1=Math.max(R1,milieu(V.pres,m,tc).distanceTo(c)+m.r);tc.copy(c);R0=Math.max(R1*1.9,A.R*.3)}else if(V.mode==='mot'||V.eng){const q=machine();avion.localToWorld(tc.copy(q.c));R0=q.r*(innerWidth>700?1.45:1.15)}else{tc.set(E.e*A.dx,A.cy+E.e*A.mon,0);if(V.lv){tc.y=lerp(tc.y,pivot.position.y,V.lv);R0*=1+(.12+.22*Math.abs(Math.sin(V.al)))*V.lv}}
+ const wc=accueil||E.sel||V.mode||E.sys?0:lisse(clamp((E.pit-.75)/.4))*(1-clamp(E.e/.15)),PL=wc?placeCotes():null;if(PL)R0=lerp(R0,Math.max(R0*.8,PL.R),wc);
  E.cible.lerp(tc,k2);E.R=E.R?lerp(E.R,R0,k2):R0;
  const a=cam.aspect,fv=Math.tan(cam.fov*PI/360),dist=E.R/(fv*Math.min(a*(a<1&&!accueil&&!E.sel&&!V.mode?1.16-.12*E.e:.96),1.75))/E.z;{const D=dist+2,c=Math.cos(E.pit);cam.position.set(-Math.sin(E.yaw)*c*D,Math.sin(E.pit)*D,Math.cos(E.yaw)*c*D).add(E.cible);cam.position.y=Math.max(cam.position.y,-1.9);cam.up.set(0,1,0);cam.lookAt(E.cible);cam.near=Math.max(.5,dist*.05)}
- const large=innerWidth>900,ox=accueil?(large?-innerWidth*.2:0):(E.sel||V.mode)&&innerWidth>700?170:0,oy=accueil?(large?innerHeight*.15:-innerHeight*.07):innerWidth<=700?(E.sel||V.mode?innerHeight*.16:0):innerHeight<=500?-14:E.e>.05||E.sel||V.mode?24:-16;E.oy=E.oy===undefined?oy:lerp(E.oy,oy,k2);E.off+=(ox-E.off)*k2;cam.setViewOffset(innerWidth,innerHeight,E.off,E.oy,innerWidth,innerHeight);
+ const large=innerWidth>900,ox=accueil?(large?-innerWidth*.2:0):(E.sel||V.mode)&&innerWidth>700?170:0,oy=accueil?(large?innerHeight*.15:-innerHeight*.07):innerWidth<=700?(E.sel||V.mode?innerHeight*.16:0):innerHeight<=500?-14:E.e>.05||E.sel||V.mode?24:-16;const oy1=PL?lerp(oy,PL.oy,wc):oy;E.oy=E.oy===undefined?oy1:lerp(E.oy,oy1,k2);E.off+=(ox-E.off)*k2;cam.setViewOffset(innerWidth,innerHeight,E.off,E.oy,innerWidth,innerHeight);
  cam.updateProjectionMatrix();cam.updateMatrixWorld();etiquettes();nomme(dt);posForces();decor(dt)}
 function taille(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;CP.setPixelRatio(R.getPixelRatio());CP.setSize(innerWidth,innerHeight)}addEventListener('resize',taille);taille();
 let t0=performance.now();function boucle(t){const dt=Math.min(.05,(t-t0)/1000);t0=t;try{lireMains(t);glisse(dt);net(dt);lecon(dt)}catch(e){console.error(e)}if(accueil){try{sons()}catch(e){console.error(e)}}if(!accueil||(boucle.n=(boucle.n||0)+1)<4){pas(dt);if(!window.sansRendu)CP.render()}requestAnimationFrame(boucle)}
