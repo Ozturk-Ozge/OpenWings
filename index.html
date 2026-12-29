@@ -355,7 +355,7 @@ body.mains :is(.pv,#lsrc){min-height:52px}
 #pg #home .cs.vise,#pg #bande .vise{outline:3px solid var(--acc)!important;outline-offset:2px!important;box-shadow:none}
 #pg #osrc{background:var(--verre)!important;box-shadow:var(--ombre);color:var(--nu);border-radius:22px 0 0 22px!important;font:600 14px var(--corps)!important;padding:18px 9px!important}#pg #osrc:hover{background:var(--acc)!important;color:#fff}
 #pg .son1{border-radius:50%;border:0;background:#1d1d1f10}
-#pg #g2 figcaption{font:600 calc(var(--u)*34)/1.1 var(--corps);letter-spacing:-.02em;text-transform:none}
+
 #pg #home .srcs :is(h2,h3){font-family:var(--corps);text-transform:none;font-weight:700;letter-spacing:-.03em}#pg .sg article{border:0;background:#f3f5f8;border-radius:26px;padding:22px 24px}#pg #home .pied{background:#f8f9fb;border:0;font-family:var(--corps)}
 #pg #entre{font:600 18px var(--corps);border-radius:40px;padding:0 46px}#pg #ent small{font-family:var(--corps);font-size:14px}
 /* choix de l'avion */
@@ -401,6 +401,10 @@ body:has(#lecon:not([hidden])) #gchif{opacity:0;visibility:hidden}
 #pg #retour p button{white-space:nowrap}#pg #retour p #cam{flex:1.4}
 @media(min-width:901px) and (min-height:561px){#pg #home #g3 .bt{bottom:max(196px,calc(var(--u)*190))}#pg #fc3{bottom:max(194px,calc(var(--u)*186));right:max(230px,calc(var(--u)*300))}#pg #bande{right:calc(max(200px,var(--u)*240) + 46px);height:max(120px,calc(var(--u)*134))}#pg #fv3{bottom:max(262px,calc(var(--u)*262))}}
 @media(min-width:901px) and (max-width:1180px){#pg #fc3 dd{font-size:26px!important}}
+/* citation : plus petite, plus haute, nom dans la meme police */
+@media(min-width:901px) and (min-height:561px){#pg #g2 figure{padding:calc(var(--u)*46) calc(var(--u)*60)}#pg #g2 blockquote{font-size:calc(var(--u)*150)}#pg #g2 figcaption{font:900 calc(var(--u)*82)/1 Big,Impact,sans-serif;text-transform:uppercase;letter-spacing:0;margin-left:calc(var(--u)*62);margin-top:calc(var(--u)*30)}}
+@media(max-width:900px),(max-height:560px){#pg #g2 figcaption{font:900 calc(var(--u)*76)/1 Big,Impact,sans-serif;text-transform:uppercase;letter-spacing:0}}
+@media(max-width:900px),(max-height:560px){#pg #g2 figure{padding-bottom:calc(var(--u)*350)}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head><body data-v="home" id="pg">
@@ -1204,7 +1208,7 @@ const sysB=$('sys');sysB.innerHTML=Object.entries(SYS).map(([k,[n]])=>`<button d
 sysB.onclick=e=>{const b=e.target.closest('button');if(!b)return;setMode(null);E.sys=E.sys===b.dataset.s?null:b.dataset.s;choisir(null);for(const x of sysB.children)x.setAttribute('aria-pressed',x.dataset.s===E.sys)};
 $('ecl').oninput=e=>setE(e.target.value/100);
 $('ferme').onclick=()=>choisir(null);
-$('outils').onclick=e=>{const v=e.target.closest('[data-v]')?.dataset.v;if(v){setMode(null);setE(0);E.sys=null;for(const x of sysB.children)x.setAttribute('aria-pressed',false);if(E.rx){E.rx=false;$('rx').setAttribute('aria-pressed',false)}GN.on=true;[E.yT,E.pT]=VUES[v];E.yaw=((E.yaw-E.yT+PI)%(2*PI)+2*PI)%(2*PI)-PI+E.yT;E.zT=1;E.vy=0;choisir(null)}};
+$('outils').onclick=e=>{const v=e.target.closest('button[data-v]')?.dataset.v;if(v){setMode(null);setE(0);E.sys=null;for(const x of sysB.children)x.setAttribute('aria-pressed',false);if(E.rx){E.rx=false;$('rx').setAttribute('aria-pressed',false)}GN.on=true;[E.yT,E.pT]=VUES[v];E.yaw=((E.yaw-E.yT+PI)%(2*PI)+2*PI)%(2*PI)-PI+E.yT;E.zT=1;E.vy=0;choisir(null)}};
 const bascule=(id,k)=>$(id).onclick=()=>{if(k==='rx')setMode(null);E[k]=!E[k];$(id).setAttribute('aria-pressed',E[k])};bascule('rx','rx');bascule('et','et');
 
 /* ---------- 5. Souris et clavier ---------- */
