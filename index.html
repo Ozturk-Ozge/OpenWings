@@ -273,6 +273,8 @@ body[data-mode] #lecon,body[data-v=home] #lecon{bottom:26px}body[data-v=home] #l
 @media(max-height:500px) and (min-width:701px){.pv{display:none}}
 @media(max-width:700px){#carte{max-height:52%}body[data-mode=vol] #carte #ca{display:none}#carte label input{height:32px}}
 @media(min-width:1181px) and (min-height:701px){body:not(.mains) #sys{transform:translateY(-30%)}}
+
+@media(prefers-reduced-motion:no-preference){button,.pv,#ret,#lsrc{transition:scale .12s ease-out}:is(button,.bt,.pv,#ret,#lsrc,#osrc):active{scale:.96}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head><body data-v="home">
@@ -1069,7 +1071,7 @@ const lisse=t=>t*t*(3-2*t);
 let langue='en';const maj=t=>t[0].toLocaleUpperCase()+t.slice(1);
 function texte(){const p=E.sel;if(!p)return;const [a,b]=langue==='fr'?[p.role,p.cle]:(p.tx||TX[p.id])[langue];for(const [i,t] of [['fr',a],['fk',b]]){$(i).textContent=t;$(i).lang=langue}for(const x of $('lg').children)x.setAttribute('aria-pressed',x.dataset.l===langue)}
 $('lg').onclick=e=>{if(e.target.dataset.l){langue=e.target.dataset.l;texte()}};
-function choisir(p){if(p&&V.mode)return;E.sel=p;$('fiche').hidden=!p;if(!p)return;$('fn').textContent=maj(p.en);$('fl').innerHTML=`<b>TR</b><span lang="tr">${p.tr[0].toLocaleUpperCase('tr')+p.tr.slice(1)}</span><b>FR</b><span lang="fr">${p.nom}</span>`;texte();$('fiche').scrollTop=0}
+function choisir(p){if(p&&V.mode)return;E.sel=p;const cache=$('fiche').hidden;$('fiche').hidden=!p;if(!p)return;if(cache)queueMicrotask(()=>{if(E.sel!==p)return;const v=milieu(p,p.m[0],new T.Vector3).project(cam);surgit($('fiche'),(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight)});$('fn').textContent=maj(p.en);$('fl').innerHTML=`<b>TR</b><span lang="tr">${p.tr[0].toLocaleUpperCase('tr')+p.tr.slice(1)}</span><b>FR</b><span lang="fr">${p.nom}</span>`;texte();$('fiche').scrollTop=0}
 const setE=v=>{E.eT=clamp(v)};
 const sysB=$('sys');sysB.innerHTML=Object.entries(SYS).map(([k,[n]])=>`<button data-s="${k}" aria-pressed="false">${n}</button>`).join('');
 sysB.onclick=e=>{const b=e.target.closest('button');if(!b)return;setMode(null);E.sys=E.sys===b.dataset.s?null:b.dataset.s;choisir(null);for(const x of sysB.children)x.setAttribute('aria-pressed',x.dataset.s===E.sys)};
@@ -1087,7 +1089,7 @@ cv.onpointerdown=e=>{dgt.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCap
 cv.onpointermove=e=>{if(dgt.has(e.pointerId))dgt.set(e.pointerId,[e.clientX,e.clientY]);if(dgt.size>1){const n=ecart2();if(ecD>10&&n>10)zoomer(Math.log(n/ecD));ecD=n;return}if(!dr){E.hov=e.pointerType==='mouse'?viser(e.clientX,e.clientY):null;return}const dx=e.clientX-dr.x,dy=e.clientY-dr.y;dr.x=e.clientX;dr.y=e.clientY;dr.d+=Math.abs(dx)+Math.abs(dy);if(V.mode==='vol'&&dr.vol){const q=Math.min(innerWidth,innerHeight)*.28;V.src='s';V.rT=clamp((e.clientX-dr.X)/q,-1,1);V.pT=clamp((e.clientY-dr.Y)/q,-1,1)}else tourner(dx*.007,dy*.007)};
 cv.onpointerup=e=>{dgt.delete(e.pointerId);if(V.src==='s'){V.rT=V.pT=0;V.src=''}if(dr&&dr.d<(e.pointerType==='touch'?14:6))choisir(viser(e.clientX,e.clientY));dr=null;cv.classList.remove('drag')};cv.onpointercancel=e=>{dgt.delete(e.pointerId);dr=null};cv.onpointerleave=()=>E.hov=null;
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomer(-e.deltaY*.0014)},{passive:false});
-const tourner=(a,b)=>{E.yT+=a;E.pT=clamp(E.pT+b,-.02,1.5)},zoomer=k=>{E.zT=clamp(E.zT*Math.exp(k),.55,5)};
+const ELAN={a:0,v:0,av:false,voisin:false};const tourner=(a,b)=>{E.yT+=a;ELAN.a+=a;E.pT=clamp(E.pT+b,-.02,1.5)},zoomer=k=>{E.zT=clamp(E.zT*Math.exp(k),.55,5)};
 addEventListener('keydown',e=>{if(accueil||e.target.matches('input'))return;const k=e.key;if(V.mode){if(k==='Escape')setMode(null);if(V.mode==='tour'){if(e.target.matches('button')&&k===' ')return;if(k===' '){e.preventDefault();bascPause()}else if(k==='ArrowRight')suivanteT();else if(k==='ArrowLeft'){V.pause=false;vaEtape(V.ti-1)}return}if(V.mode==='vol'||k==='ArrowUp'||k==='ArrowDown'){if(V.mode==='mot')V.thrT=clamp(V.thrT+(k==='ArrowUp'?.05:-.05));return}}if(k==='ArrowLeft')tourner(-.12,0);else if(k==='ArrowRight')tourner(.12,0);else if(k==='ArrowUp')setE(E.eT+.05);else if(k==='ArrowDown')setE(E.eT-.05);else if(k==='+')zoomer(.12);else if(k==='-')zoomer(-.12);else if(k==='Escape'){choisir(null);$('guide').hidden=true}});
 
 /* ---------- 6. Décor : studio blanc ---------- */
@@ -1197,7 +1199,7 @@ function pointer(X,Y,dt){const b=aimant(X,Y);posePoint(X,Y);
  const but=b||(scene?q||'vide':'rien');cibles.push([tps,but,X,Y]);while(tps-cibles[0][0]>1.8)cibles.shift();
 }
 // Clic : bouton, pièce, ou vide pour fermer la fiche. La cible reste bloquée tant que l'index ne l'a pas quittée.
-function valider(but){bloque=but;const c=$('cur');c.classList.remove('clic');void c.offsetWidth;c.classList.add('clic');if(but instanceof Element)but.click();else if(but!=='rien')choisir(but==='vide'?null:but)}
+function valider(but){bloque=but;const c=$('cur');c.classList.remove('clic');void c.offsetWidth;c.classList.add('clic');if(but instanceof Element){if(!calme)but.animate?.([{scale:1},{scale:.95},{scale:1}],{duration:200,easing:'ease-out'});but.click()}else if(but!=='rien')choisir(but==='vide'?null:but)}
 const OS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 let det=null,vid=null,vt=-1,tv=0;const mc=$('mini').getContext('2d');
 const MP='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.18';
@@ -1218,7 +1220,7 @@ async function webcam(){const b=$('go'),er=$('cerr');er.hidden=true;b.disabled=t
  }catch(e){console.error(e);er.hidden=false;
   er.textContent={NotAllowedError:'The camera is blocked. Allow it in Chrome (icon left of the address), and in System Settings, Privacy & Security, Camera.',NotFoundError:'No camera found.',NotReadableError:'Another app is using the camera. Close it, then try again.',Navigateur:'The camera is not available in this view. Download the site file and open it in Chrome.'}[e.name]||'Hand tracking did not load. Check the internet connection, then try again.'}
  finally{b.disabled=false;b.textContent='Turn on the webcam'}}
-$('go').onclick=webcam;const ouvreG=court=>{const g=$('guide');g.classList.toggle('court',court);$('gt').textContent=court?'Use my hands':'All gestures';$('cerr').hidden=true;g.hidden=false};$('mains1').onclick=()=>ouvreG(true);$('tous').onclick=()=>ouvreG(false);$('cam').onclick=()=>vid?coupe():ouvreG(true);$('aide').onclick=()=>ouvreG(false);$('non').onclick=()=>$('guide').hidden=true;
+$('go').onclick=webcam;const ouvreG=court=>{const g=$('guide');g.classList.toggle('court',court);$('gt').textContent=court?'Use my hands':'All gestures';$('cerr').hidden=true;const cache=g.hidden;g.hidden=false;if(cache){const b=['mains1','cam','aide'].find(i=>$(i).checkVisibility?.());if(b)depuisB(g.firstElementChild,b)}};for(const i of ['avp','avs'])$(i).addEventListener('click',()=>ELAN.voisin=true);$('mains1').onclick=()=>ouvreG(true);$('tous').onclick=()=>ouvreG(false);$('cam').onclick=()=>vid?coupe():ouvreG(true);$('aide').onclick=()=>ouvreG(false);$('non').onclick=()=>$('guide').hidden=true;
 const TEINTE={index:[255,92,82],pince:[86,170,255],zoom:[176,150,255],ouverte:[232,240,248]};let mainsVues=[],numM=0;function suitMains(L){const libres=[...mainsVues],R=L.map(l=>{const c=l[9];let b=null,bd=.28;for(const m of libres){const d=Math.hypot(m.x-c.x,m.y-c.y);if(d<bd){b=m;bd=d}}if(b)libres.splice(libres.indexOf(b),1);return {id:b?b.id:'m'+(++numM),x:c.x,y:c.y,t:performance.now()}});mainsVues=[...R,...libres.filter(m=>performance.now()-m.t<250)];return L.map((l,i)=>({id:R[i].id,l}))}
 function lireMains(t){if(!vid||vid.currentTime===vt||vid.readyState<2)return;vt=vid.currentTime;const r=det.detectForVideo(vid,t),w=720,h=$('mini').height,dt=Math.min(.1,(t-tv)/1000);tv=t;
  mc.save();mc.translate(w,0);mc.scale(-1,1);mc.filter='saturate(.62) contrast(1.04)';mc.drawImage(vid,0,0,w,h);mc.restore();mc.fillStyle='#0f1c2a4d';mc.fillRect(0,0,w,h);
@@ -1362,7 +1364,7 @@ function dessineCarte(){if(!V.mode)return;for(const b of $('cl').children)b.setA
   $('etapes').innerHTML=l.map((t,j)=>`<button data-e="${j}" aria-pressed="${j===i}">${j+1}<span>${L3(t)}</span></button>`).join('')}}
 function setMode(m){if(V.mode===m)return;const av=V.mode;V.mode=m;if(A.tu)A.tu.m.visible=false;V.foc=V.feu=V.pres=null;V.eng=false;V.pause=false;V.seg='';if(av==='tour')setE(0);if(av==='mot'||av==='tour'){const k=A.mc;if(k?.pt)k.pt.visible=false;k?.cyl?.forEach(c=>c.g.visible=false)}
  V.rT=V.pT=V.yT=0;V.hl=null;V.st=0;V.pas=-1;V.ref=null;V.tst=0;axeVu='';if(m){choisir(null);setE(0);E.rx=false;$('rx').setAttribute('aria-pressed',false);E.sys=null;for(const x of sysB.children)x.setAttribute('aria-pressed',false);document.body.dataset.mode=m}else delete document.body.dataset.mode;
- for(const b of ['vol','mot','tour'])$('b'+b).setAttribute('aria-pressed',m===b);carte.hidden=!m;$('cvol').hidden=m!=='vol';$('cmot').hidden=m!=='mot'&&m!=='tour';$('ctour').hidden=m!=='tour';$('lg2').hidden=m!=='mot';
+ for(const b of ['vol','mot','tour'])$('b'+b).setAttribute('aria-pressed',m===b);ELAN.v=0;const cache=carte.hidden;carte.hidden=!m;if(m&&cache)queueMicrotask(()=>depuisB(carte,'b'+m));$('cvol').hidden=m!=='vol';$('cmot').hidden=m!=='mot'&&m!=='tour';$('ctour').hidden=m!=='tour';$('lg2').hidden=m!=='mot';
  if(m==='vol'){gouvernes();E.yT=-.8;E.pT=.36;E.zT=1;V.wvT=.7;tunnel()}else if(m==='mot'){E.yT=.55;E.pT=.2;E.zT=1;V.thrT=.6}else if(m==='tour'){vaEtape(0)}else if(av&&!accueil){[E.yT,E.pT]=VUES['3/4'];E.zT=1}
  if(m){E.yaw=((E.yaw-E.yT+PI)%(2*PI)+2*PI)%(2*PI)-PI+E.yT;dessineCarte()}}
 $('bvol').onclick=()=>setMode(V.mode==='vol'?null:'vol');$('bmot').onclick=()=>setMode(V.mode==='mot'?null:'mot');$('cx').onclick=()=>setMode(null);$('btour').onclick=()=>setMode(V.mode==='tour'?null:'tour');
@@ -1598,16 +1600,18 @@ function sons(){if(LU.k&&(V.mode!=='tour'||V.pause||!sonOn))taire();if(!SN)retur
  const w=V.mode==='vol'?V.wv:0,houle=.8+.2*Math.sin(q*.7)*Math.sin(q*.43+1);SN.vent.G.gain.setTargetAtTime(accueil?0:w*w*.55*houle,q,w?.5:.15);SN.vent.F.frequency.setTargetAtTime(260+w*620*houle,q,.6);
  if(VU.q===undefined||muet||dt>.5){Object.assign(VU,n,{q});SN.zoo.G.gain.setTargetAtTime(0,q,.2);SN.nG.gain.setTargetAtTime(0,q,.2);return}if(dt<=0)return;
  const libre=q-(VU.tn||0)>.09,acc=(l,v,e,d)=>{VU.tn=q;l.forEach((i,j)=>voix(RE[i],v,j*e,d,.09))};
- if(n.A!==VU.A||n.ac!==VU.ac)n.ac?acc([5,3,0],.04,.09,1.2):acc([0,3,5,7],.04,.1,1.5);
+ if(n.A!==VU.A&&!n.ac&&ELAN.voisin){ELAN.voisin=false;VU.tn=q;phrase3()}else if(n.A!==VU.A||n.ac!==VU.ac)n.ac?acc([5,3,0],.04,.09,1.2):acc([0,3,5,7],.04,.1,1.5);
  else if(n.mode!==VU.mode)n.mode?acc([3,5,8],.042,.09,2):acc([5,3],.036,.1,1.6);
  else if(n.ti!==VU.ti&&n.ti>=0)acc([[3,7],[4,6],[5,8],[3,8],[6,9],[5,7],[4,8],[5,10]][n.ti%8],.042,.14,2.2);
  else if(n.sel!==VU.sel&&libre){VU.tn=q;if(n.sel)phrase3(1.1);else voix(220,.03,0,1.1,.06)}
  else if(n.sys!==VU.sys&&libre){VU.tn=q;if(n.sys)phrase3();else voix(220,.045,0,1.5,.05)}
  else if(n.rx!==VU.rx&&libre)acc(n.rx?[5,8]:[8,5],.034,.12,1.7);
  if(n.cam!==VU.cam)acc(n.cam?[3,5,7,8]:[7,5,3],.04,.1,2);
- const ve=n.ac?0:(n.e-VU.e)/dt,av=Math.min(1,Math.abs(ve)*1.6);SN.nG.gain.setTargetAtTime(av>.02?.07*av:0,q,av>.02?.12:.45);for(const [o,r] of SN.nap)o.frequency.setTargetAtTime(146.8*Math.pow(2,n.e)*r,q,.14);SN.nF.frequency.setTargetAtTime(380+n.e*700,q,.2);
+ const ve=n.ac?0:(n.e-VU.e)/dt,av=Math.min(1,Math.abs(ve)*1.6);SN.nG.gain.setTargetAtTime(0,q,.05);{const c=n.e<.03?0:n.e>.97?10:Math.round(n.e*10);if(n.ac||n.A!==VU.A||VU.cran===undefined)VU.cran=c;else if(c!==VU.cran&&q-(VU.th||0)>.055){VU.cran+=Math.sign(c-VU.cran);VU.th=q;harpe(RE[VU.cran],n.mode?.03:.075)}}
  const vz=n.ac?0:Math.log(n.z/VU.z)/dt,vr=n.ac||n.mode?0:Math.hypot(n.yaw-VU.yaw,n.pit-VU.pit)/dt,m=Math.min(1,Math.abs(vz)*.55+vr*.16);SN.zoo.G.gain.setTargetAtTime(m>.03?m*.2:0,q,m>.03?.16:.4);SN.zoo.F.frequency.setTargetAtTime(280+m*420+clamp(vz,-1,1)*120,q,.22);
  Object.assign(VU,n,{q})}
+// corde pincee : depart net mais doux, longue resonance
+function harpe(f,v){const q=ac.currentTime,G=ac.createGain(),F=ac.createBiquadFilter();F.type='lowpass';F.Q.value=.3;F.frequency.setValueAtTime(Math.min(f*7,5200),q);F.frequency.exponentialRampToValueAtTime(f*1.6,q+.7);G.gain.setValueAtTime(0,q);G.gain.linearRampToValueAtTime(v,q+.008);G.gain.setTargetAtTime(0,q+.008,.42);for(const [r,k] of [[1,.8],[2.001,.26],[3.003,.1],[4.01,.04]]){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f*r;g.gain.setValueAtTime(k,q);g.gain.setTargetAtTime(k*(r>1.5?.1:1),q,.5/r);o.connect(g).connect(F);o.start(q);o.stop(q+2.4)}F.connect(G).connect(SN.page.i)}
 function joue(id){SN.id=id;try{SN.src?.stop(ac.currentTime+.6)}catch{}SN.src=null;const s=atob(REEL[id].son),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);ac.decodeAudioData(u.buffer).then(b=>{if(SN.id!==id)return;const x=ac.createBufferSource();x.buffer=b;x.loop=true;x.connect(SN.mF);x.start();SN.src=x}).catch(e=>console.error(e))}
 document.addEventListener('visibilitychange',()=>{if(SN&&document.hidden)SN.out.gain.setTargetAtTime(0,ac.currentTime,.05)});
 $('bson').setAttribute('aria-pressed',sonOn);document.body.classList.toggle('muet',!sonOn);for(const b of document.querySelectorAll('.son1'))b.onclick=()=>{$('bson').click();if(!sonOn)finIntro(.3)};
@@ -1690,7 +1694,7 @@ const LEC=[
  {k:'mot',i:5,si:()=>V.mode==='mot',ok:()=>mode==='ouverte'&&Math.abs(V.thrT-LC.a)>.18,ref:()=>V.thrT,t:[['Open one hand and raise it','Bir eli açıp kaldırma','Ouvrir une main et la lever'],['Higher means more power.','Yükseldikçe güç artar.','Plus elle est haute, plus il y a de puissance.']]}];
 const LC={vu:new Set,l:null,s:0,fin:0,a:0,c:0,dt:0};
 function lecon(dt){const el=$('lecon'),on=document.body.classList.contains('mains')&&$('guide').hidden&&!$('ent')?.isConnected;LC.dt=dt;
- if(mode==='deux'&&E.eT>.3)demonte=true;if(E.sel)LC.vu.add('pointe');if(!accueil)LC.vu.add('choix').add('defile');
+ if(E.sel)LC.vu.add('pointe');if(!accueil)LC.vu.add('choix').add('defile');
  if(LC.fin>0){if((LC.fin-=dt)>0&&on)return;LC.fin=0;LC.l=null;el.hidden=true}
  if(LC.l&&(!on||!LC.l.si()||LC.vu.has(LC.l.k))){LC.l=null;el.hidden=true}
  if(!on)return;
@@ -1699,15 +1703,19 @@ function lecon(dt){const el=$('lecon'),on=document.body.classList.contains('main
  if(mode!=='rien')LC.s+=dt;
  if(LC.l.ok()){LC.vu.add(LC.l.k);el.classList.add('ok');LC.fin=1}
  else if(LC.s>12){LC.vu.add(LC.l.k);LC.l=null;el.hidden=true}}
-// A l'arrivee, l'avion s'ouvre un peu puis se referme, tant que personne ne l'a encore demonte.
-let demo=0,demonte=false;function montre(){const n=++demo;if(calme||demonte)return;setTimeout(()=>{if($('ent')?.isConnected){if(n===demo&&!accueil)montre();return}if(n!==demo||accueil||V.mode||E.sel||E.eT)return;setE(.24);const v=E.eT;$('bas').classList.add('demo');setTimeout(()=>{$('bas').classList.remove('demo');if(E.eT===v&&n===demo)setE(0)},1300)},1100)}
-$('ecl').addEventListener('input',()=>demonte=true);
 const oeil=new IntersectionObserver(l=>l.forEach(e=>e.isIntersecting&&e.target.classList.add('vu')),{root:GH,threshold:.25});for(const k of ['g1','g2','g3'])oeil.observe($(k));
 let accueil=true,dejaVu=false;
-function route(){const id=location.hash.slice(1),h=Object.hasOwn(FL,id);setMode(null);if(A.gv)for(const g of A.gv){g.node.quaternion.identity();if(g.fl)g.fl.visible=false;if(g.node!==g.m.g)g.node.position.set(0,0,0);g.node.scale.y=1}reposRotors();V.r=V.p=V.y=V.lv=0;choisir(null);V.al=0;pivot.position.y=0;pivot.rotation.set(0,0,0);pivot.updateMatrixWorld(true);charge(h?id:'kaan');accueil=!h;const vsrc=id.startsWith('sources');pageSon();if(h)finIntro(.3);if(h)choisitAvion(id,false);else if(!avSel)choisitAvion('kaan',false);$('home').classList.toggle('vs',vsrc);if(!h){DF.c=null;DF.r=undefined;$('home').scrollTop=0}const versAv=!h&&!vsrc&&dejaVu;dejaVu=true;document.body.classList.toggle('src',vsrc);document.body.dataset.v=h?'avion':'home';if(versAv){vaEcran(2,true);tailleNom()}else if(!h)tailleNom();document.title=vsrc?'Sources, Open Wings':h?A.nom+', Open Wings':'Open Wings';$('nomav').textContent=A.nom;$('nomav').classList.toggle('long',A.nom.length>9);$('sousav').textContent=A.sous;{const n=ORD.length,k=Math.max(0,ORD.indexOf(id));for(const [e,d,m] of [['avp',n-1,'Previous aircraft: '],['avs',1,'Next aircraft: ']]){const v=ORD[(k+d)%n],a=$(e);a.href='#'+v;a.title=m+FI[v][0];a.setAttribute('aria-label',m+FI[v][0]);a.textContent=court(v)}}$('chif').innerHTML=(CH[id]||CH.kaan).map(([a,v,p])=>`<div><dt>${a}</dt><dd>${v}<small>${p}</small></dd></div>`).join('');for(const b of sysB.children)b.hidden=!pieces.some(p=>p.sys===b.dataset.s);choisir(null);setE(0);E.sys=null;E.hov=null;E.rx=false;$('rx').setAttribute('aria-pressed',false);for(const x of sysB.children)x.setAttribute('aria-pressed',false);$('guide').hidden=true;[E.yT,E.pT]=h?VUES['3/4']:[.95,.13];E.zT=!h&&innerWidth<=900?1.3:1;for(const p of pieces)p.lw=0;demo++;if(h)montre()}
+function route(){const id=location.hash.slice(1),h=Object.hasOwn(FL,id);setMode(null);if(A.gv)for(const g of A.gv){g.node.quaternion.identity();if(g.fl)g.fl.visible=false;if(g.node!==g.m.g)g.node.position.set(0,0,0);g.node.scale.y=1}reposRotors();V.r=V.p=V.y=V.lv=0;choisir(null);V.al=0;pivot.position.y=0;pivot.rotation.set(0,0,0);pivot.updateMatrixWorld(true);charge(h?id:'kaan');accueil=!h;const vsrc=id.startsWith('sources');pageSon();if(h)finIntro(.3);if(h)choisitAvion(id,false);else if(!avSel)choisitAvion('kaan',false);$('home').classList.toggle('vs',vsrc);if(!h){DF.c=null;DF.r=undefined;$('home').scrollTop=0}const versAv=!h&&!vsrc&&dejaVu;dejaVu=true;document.body.classList.toggle('src',vsrc);document.body.dataset.v=h?'avion':'home';if(versAv){vaEcran(2,true);tailleNom()}else if(!h)tailleNom();document.title=vsrc?'Sources, Open Wings':h?A.nom+', Open Wings':'Open Wings';$('nomav').textContent=A.nom;$('nomav').classList.toggle('long',A.nom.length>9);$('sousav').textContent=A.sous;{const n=ORD.length,k=Math.max(0,ORD.indexOf(id));for(const [e,d,m] of [['avp',n-1,'Previous aircraft: '],['avs',1,'Next aircraft: ']]){const v=ORD[(k+d)%n],a=$(e);a.href='#'+v;a.title=m+FI[v][0];a.setAttribute('aria-label',m+FI[v][0]);a.textContent=court(v)}}$('chif').innerHTML=(CH[id]||CH.kaan).map(([a,v,p])=>`<div><dt>${a}</dt><dd>${v}<small>${p}</small></dd></div>`).join('');for(const b of sysB.children)b.hidden=!pieces.some(p=>p.sys===b.dataset.s);choisir(null);setE(0);E.sys=null;E.hov=null;E.rx=false;$('rx').setAttribute('aria-pressed',false);for(const x of sysB.children)x.setAttribute('aria-pressed',false);$('guide').hidden=true;[E.yT,E.pT]=h?VUES['3/4']:[.95,.13];E.zT=!h&&innerWidth<=900?1.3:1;for(const p of pieces)p.lw=0}
 /* ---------- 8. Boucle ---------- */
 const tc=new T.Vector3,rouge=new T.Color('#c8321f');
-function pas(dt){if(accueil&&!calme)E.yT+=dt*.07;const k=1-Math.exp(-dt*9),k2=1-Math.exp(-dt*5);
+// L'avion lache garde un peu de sa vitesse, puis ralentit. Le reprendre l'arrete tout de suite.
+function elan(dt){const tenu=!!dr||mode==='pince';if(tenu){if(!ELAN.av)ELAN.v=0;ELAN.v+=(clamp(ELAN.a/Math.max(dt,.004),-5,5)-ELAN.v)*(1-Math.exp(-dt*12))}
+ else if(ELAN.v){if(calme||accueil||mode==='deux'||Math.abs(ELAN.v)<(ELAN.av?.4:.02))ELAN.v=0;else{E.yT+=ELAN.v*dt;ELAN.v*=Math.exp(-dt*2.4)}}
+ ELAN.av=tenu;ELAN.a=0}
+// Une carte s'ouvre depuis ce qui l'a appelee : la piece ou le bouton.
+function surgit(el,x,y){if(!el.animate)return;const q=el.getBoundingClientRect();if(!q.width)return;el.style.transformOrigin=Math.round(x-q.left)+'px '+Math.round(y-q.top)+'px';el.animate(calme?[{opacity:0},{opacity:1}]:[{opacity:0,transform:'scale(.86)'},{opacity:1,transform:'none'}],{duration:calme?120:280,easing:'cubic-bezier(.2,.9,.25,1)'})}
+const depuisB=(el,b)=>{const q=$(b).getBoundingClientRect();surgit(el,q.left+q.width/2,q.top+q.height/2)};
+function pas(dt){elan(dt);if(accueil&&!calme)E.yT+=dt*.07;const k=1-Math.exp(-dt*9),k2=1-Math.exp(-dt*5);
  E.e+=(E.eT-E.e)*k;E.yaw+=(E.yT-E.yaw)*k;E.pit+=(E.pT-E.pit)*k;E.z+=(E.zT-E.z)*k;
  const pc=Math.round(E.eT*100);if(+$('ecl').value!==pc)$('ecl').value=pc;$('pct').textContent=pc+' %';$('ecl').style.setProperty('--q',pc+'%');
  avion.position.y=A.y+lisse(clamp(E.e))*A.mon;
