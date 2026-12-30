@@ -1462,6 +1462,10 @@ function gestes(mains,asp,dt){
    g=g0==='pince'&&s.g!=='pince'&&!vc&&(faux||accueil)?(s.g==='index'?'index':'ouverte'):g0==='pince'&&s.g==='index'&&!vc&&!((s.tc=(s.tc||0)+1)>=12&&s.q<.2&&s.v.some(k=>k[1]>.42))?'index':g0;if(g0!=='pince')s.tc=0;if(cl){s.clic=cl[0];s.tenuC=true}else if(vc)s.clic=vc[0];else if(g0!=='pince'&&!s.tenuC)s.clic=null;
   if(cl){s.g='pince';s.n=0}else if(s.tenuC&&s.q<Math.min(s.lim+.09,s.qmin+.16)&&s.g==='pince')s.n=0;else if(s.tenuC&&s.g==='pince'){s.tenuC=false;s.g=g==='pince'?'index':g;s.clic=null;s.n=0}
   else if(g===s.g)s.n=0;else if(g===s.c){if(++s.n>=(s.g==='index'&&g==='ouverte'?(s.bord?12:7):g==='pince'?(vc?1:2):s.g==='pince'?1:2)){s.g=g;s.n=0}}else{s.c=g;s.n=0}
+  if(mains.length===2&&!accueil&&!V.mode){const ot=mains.find(m=>m.id!==id),o=ot&&suivi[ot.id],op=o&&(o.g==='pince'||o.duo),H=l.w||L,hd=(a,b)=>Math.hypot(H[a].x-H[b].x,H[a].y-H[b].y,l.w?(H[a].z||0)-(H[b].z||0):0),ferme=hd(8,5)<.42*Math.max(hd(0,9),hd(5,17));
+   if(s.duo){s.dm=Math.min(s.dm,s.q);if(s.q>clamp(s.dm+.14,.27,.44)){if(++s.dn>=2){s.duo=false;s.dn=0;s.g=g0==='pince'?'ouverte':g0;s.n=0}}else{s.dn=0;s.g='pince';s.n=0}}
+   else if(o&&(s.g==='pince'?op:!ferme&&(op?s.q<Math.max(.3,Math.min(.4,(s.B||0)*.7)):s.q<.26&&o.q<.28))){if(++s.dn>=(s.g==='pince'?1:2)){s.duo=true;s.dm=s.q;s.dn=0;s.g='pince';s.n=0;s.clic=null;s.tenuC=false}}else s.dn=0}
+  else{s.duo=false;s.dn=0}
   s.t=Math.hypot(L[0].x-L[9].x,L[0].y-L[9].y);doigts(s,L,mains.length===1&&!accueil&&(!V.mode||V.mode==='tour'));const px=(l[4].x+l[8].x)/2,py=(l[4].y+l[8].y)/2,b=s.g==='index'?{x:s.cx,y:s.cy}:s.g==='pince'?{x:px,y:py}:l[9];
   if(s.x===null||s.bg!==s.g){s.x=b.x;s.y=b.y;s.bg=s.g}else{const D=Math.max(dt,.008),v=Math.hypot(b.x-s.bx,b.y-s.by)/D;s.vi=lerp(s.vi||0,v,.5);const al=1-Math.exp(-D*13);s.wx=lerp(s.wx||0,(b.x-s.bx)/D,al);s.wy=lerp(s.wy||0,(b.y-s.by)/D,al);const fc=(s.g==='index'?1.9:1.5)+Math.hypot(s.wx,s.wy)*(s.g==='index'?70:42),a=1/(1+1/(2*PI*fc*D));s.x=lerp(s.x,b.x,a);s.y=lerp(s.y,b.y,a)}s.bx=b.x;s.by=b.y;return s});
  for(const k in suivi)if(!mains.some(m=>m.id===k))delete suivi[k];
@@ -1475,10 +1479,10 @@ function gestes(mains,asp,dt){
   // pincer juste après avoir visé = cliquer : tout de suite sur un bouton, au relâchement sur une pièce (sinon c'est une rotation)
  if(g==='index')tIdx=tps;if((mode==='index'||(mode==='ouverte'&&tps-tIdx<.7))&&g==='pince'&&pin[0].clic){const k=avantClic(pin[0].clic);if(k&&tps-k[0]<2){posePoint(k[2],k[3]);if(k[1] instanceof Element&&!k[1].closest('#mos')){tape={fait:1};valider(k[1])}else tape={but:k[1],t:tps,x:pin[0].ax,y:pin[0].ay}}cibles=[]}
  else if(tape){if(g==='pince'){if(!tape.fait&&(tps-tape.t>1||Math.hypot(pin[0].ax-tape.x,pin[0].ay-tape.y)>(accueil?.018:.04)))tape=null}else{if(!tape.fait&&g!=='rien'&&g!=='deux')valider(tape.but);tape=null}}
- age+=dt;if(mode==='deux'&&g!=='deux'&&!V.mode){if(E.eT<.12||(E.eT<.4&&proche))setE(0);else if(E.eT>.92)setE(1);if((sortie+=dt)<.4)return}else sortie=0;if(g!==mode){if(mode==='attrape')tient(false);else if(g==='attrape')tient(true);mode=g;$('geste').dataset.g=g;age=0;prec=null;dwell=0;visait=undefined;$('geste').textContent=accueil&&g==='pince'?'Selecting':g==='deux'&&V.mode?'One hand is enough':NOMS[g];if(g!=='index'){marquer(null);E.hov=null;if(!(g==='pince'&&(accueil||pin[0].clic)))cachePoint()}$('cur').classList.toggle('prise',g==='pince')}
+ age+=dt;if(mode==='deux'&&g!=='deux'&&!V.mode){if(E.eT<.12||(E.eT<.4&&proche))setE(0);else if(E.eT>.92)setE(1);if((sortie+=dt)<(mains.length<2?.6:.3))return}else sortie=0;if(g!==mode){if(mode==='attrape')tient(false);else if(g==='attrape')tient(true);mode=g;$('geste').dataset.g=g;age=0;prec=null;dwell=0;visait=undefined;$('geste').textContent=accueil&&g==='pince'?'Selecting':g==='deux'&&V.mode?'One hand is enough':NOMS[g];if(g!=='index'){marquer(null);E.hov=null;if(!(g==='pince'&&(accueil||pin[0].clic)))cachePoint()}$('cur').classList.toggle('prise',g==='pince')}
  if(V.mode){if(g==='ouverte'&&mains.length===1&&(vus[0].g!=='poing'||V.mode==='mot'||V.ref)){lach=0;manche(mains[0].l,mains[0].l.map(p=>({x:p.x*asp,y:p.y})))}else{lach+=dt;if(g==='index'||g==='pince'||lach>.3)V.rT*=.9,V.pT*=.9,V.yT*=.9;if(lach>1)lacheMain()}}
  if(!p)return;
- if(prec&&(age>.15||g==='zoom'||accueil&&age>0)){const dx=p[0]-prec[0],dy=p[1]-prec[1];
+ if(prec&&(age>.15||g==='zoom'||g==='deux'||accueil&&age>0)){const dx=p[0]-prec[0],dy=p[1]-prec[1];
   if(!accueil){if(g==='pince'&&!tape)tourner(dx*5.5,dy*3.6);
   if(g==='deux'&&!V.mode)ecarter(prec[0],p[0],taille2);
   if(g==='zoom')zoomDoigts(vus[0],dt)}}
@@ -1526,7 +1530,7 @@ async function webcam(){const b=$('go'),er=$('cerr');er.hidden=true;b.disabled=t
   const v=document.createElement('video');v.srcObject=st;v.muted=true;v.playsInline=true;
   try{await v.play();
    if(!det){b.textContent='Loading hand tracking…';const V=await import(MP+'/vision_bundle.mjs'),fs=await V.FilesetResolver.forVisionTasks(MP+'/wasm'),
-     o=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.6,minTrackingConfidence:.5});
+     o=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.5,minTrackingConfidence:.5});
     det=await V.HandLandmarker.createFromOptions(fs,o('GPU')).catch(()=>V.HandLandmarker.createFromOptions(fs,o('CPU')))}
   }catch(e){st.getTracks().forEach(t=>t.stop());throw e}
   vid=v;vt=-1;tv=performance.now();st.getVideoTracks()[0].onended=coupe;
@@ -2072,11 +2076,11 @@ const tc=new T.Vector3,rouge=new T.Color('#c8321f');
 const ARR={on:false,t:0,q:0};
 function basePx(e){const z=document.createElement('span');z.style.cssText='display:inline-block;width:0;height:0';e.append(z);const y=z.getBoundingClientRect().bottom;z.remove();const g=document.createRange();g.selectNodeContents(e);const b=g.getBoundingClientRect();return {x:b.left+b.width/2,b:y,fs:parseFloat(getComputedStyle(e).fontSize)}}
 function preArr(){const i=$('fv3').lastElementChild.getBoundingClientRect();return i.width>40&&i.bottom>0&&i.top<innerHeight?{n:basePx($('fn3')),i}:null}
-function debutArr(p){const i=p.i,a=ARRP[A.y0id]||ARRP.base;Object.assign(ARR,{on:true,t:0,q:0,n:p.n,f:null,dy:a[0]+2*PI-E.yT,dp:a[1]-E.pT,rl:a[2],z:a[3],off:innerWidth/2-(i.left+i.width/2),oy:innerHeight/2-(i.top+i.height/2)});E.vy=0;ELAN.v=0;document.body.classList.add('arr','arn');$('home').classList.add('quitte');$('home').style.opacity=1}
+function debutArr(p){const i=p.i,a=ARRP[A.y0id]||ARRP.base;Object.assign(ARR,{on:true,t:0,q:0,n:p.n,f:null,dy:a[0]-E.yT,dp:a[1]-E.pT,rl:a[2],z:a[3],off:innerWidth/2-(i.left+i.width/2),oy:innerHeight/2-(i.top+i.height/2)});E.vy=0;ELAN.v=0;document.body.classList.add('arr','arn');$('home').classList.add('quitte');$('home').style.opacity=1}
 function finArr(){ARR.on=false;ARR.t=9;document.body.classList.remove('arr','arn');$('home').classList.remove('quitte');$('home').style.opacity=''}
 const ARRP={base:[.75,.42,.2,1]};
 // avance l'ouverture ; si l'utilisateur agit deja, elle se termine plus vite
-function pasArr(dt){if(!ARR.on)return;const vite=V.mode||E.sel||E.eT>.01||E.sys||mode==='pince'||mode==='deux'||dr;ARR.t+=dt/2.1*(vite?3.5:1);const t=Math.min(1,ARR.t),u=clamp((t-.06)/.94);ARR.q=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;E.yaw=E.yT+ARR.dy*(1-ARR.q);E.pit=E.pT+ARR.dp*(1-ARR.q);E.z=E.zT*lerp(ARR.z,1,ARR.q);
+function pasArr(dt){if(!ARR.on)return;const vite=V.mode||E.sel||E.eT>.01||E.sys||mode==='pince'||mode==='deux'||dr;ARR.t+=dt/1.25*(vite?3:1);const t=Math.min(1,ARR.t),u=clamp((t-.06)/.94);ARR.q=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2;E.yaw=E.yT+ARR.dy*(1-ARR.q);E.pit=E.pT+ARR.dp*(1-ARR.q);E.z=E.zT*lerp(ARR.z,1,ARR.q);
  const h=$('home');if(t<.17)h.style.opacity=1-lisse(clamp(t/.16));else if(h.classList.contains('quitte')){h.classList.remove('quitte');h.style.opacity=''}
  if(t>.62)document.body.classList.remove('arr');if(t>=1)finArr()}
 const GN={on:true,g:0,id:'',m:null,r:1,c:1};
@@ -2112,13 +2116,13 @@ function pas(dt){elan(dt);if(accueil&&!calme)E.yT+=dt*.07;const k=1-Math.exp(-dt
   for(const m of p.mats){const u=m.userData,co=u.co&&(V.mode==='mot'||V.eng),tr=u.t||p.op<1||!!co;if(m.transparent!==tr){m.transparent=tr;m.needsUpdate=true}m.opacity=u.o*p.op*(co?p===V.hl?.42:.2:1);m.depthWrite=!co&&p.op>.5&&!(u.t&&m.isMeshStandardMaterial);
    if(m.emissive){if(h){m.emissive.copy(rouge);m.emissiveIntensity=p===V.hl?.28:.45}else{m.emissive.copy(u.e);m.emissiveIntensity=u.ei}}}
   if(p.vis!==(p.op>.5)){p.vis=p.op>.5;for(const m of p.m)m.g.traverse(x=>{if(x.isMesh)x.castShadow=p.vis})}}
- modes(dt);if(ARR.on){const v=1-ARR.q;pivot.rotation.x+=ARR.rl*v;pivot.position.y+=A.R*.12*v}pivot.updateMatrixWorld(true);
+ modes(dt);if(ARR.on){const v=1-ARR.q;pivot.rotation.x+=ARR.rl*v;pivot.position.y+=A.R*.05*v}pivot.updateMatrixWorld(true);
  // cadrage : tout l'avion, ou la pièce choisie
  let R0=A.R+A.top*Math.sin(Math.abs(E.pit))**2*(1-E.e)+E.e*A.RE;tc.set(0,A.cy,0);if(E.sel){const m=E.sel.m[0];milieu(E.sel,m,tc);R0=Math.max(m.r*2.2,.9)}else if(V.pres){const c=vv.set(0,0,0);let R1=0;for(const m of V.pres.m)c.add(milieu(V.pres,m,tc));c.divideScalar(V.pres.m.length);for(const m of V.pres.m)R1=Math.max(R1,milieu(V.pres,m,tc).distanceTo(c)+m.r);tc.copy(c);R0=Math.max(R1*1.9,A.R*.3)}else if(V.mode==='mot'||V.eng){const q=machine();const fe=V.fe||0;tc.copy(q.c);tc.x+=q.r*.62*fe;avion.localToWorld(tc);R0=q.r*(innerWidth>700?1.45:1.15)*(1+.12*fe)}else{tc.set(E.e*A.dx,A.cy+E.e*A.mon,0);if(V.lv){tc.y=lerp(tc.y,pivot.position.y,V.lv);R0*=1+(.12+.22*Math.abs(Math.sin(V.al)))*V.lv}}
  const wc=accueil||E.sel||V.mode||E.sys?0:lisse(clamp((E.pit-.75)/.4))*(1-clamp(E.e/.15)),PL=wc?placeCotes():null;if(PL)R0=lerp(R0,Math.max(R0*.8,PL.R),wc);
  E.cible.lerp(tc,k2);E.R=E.R?lerp(E.R,R0,k2):R0;
  const a=cam.aspect,fv=Math.tan(cam.fov*PI/360),dist=E.R/(fv*Math.min(a*(a<1&&!accueil&&!E.sel&&!V.mode?1.16-.12*E.e:.96),1.75))/E.z;{const D=dist+2,c=Math.cos(E.pit);cam.position.set(-Math.sin(E.yaw)*c*D,Math.sin(E.pit)*D,Math.cos(E.yaw)*c*D).add(E.cible);cam.position.y=Math.max(cam.position.y,-1.9);cam.up.set(0,1,0);cam.lookAt(E.cible);cam.near=Math.max(.5,dist*.05)}
- const large=innerWidth>900,ox=accueil?(large?-innerWidth*.2:0):CK.on?(E.sel?170:0):(E.sel||V.mode)&&innerWidth>700?170:0,oy=accueil?(large?innerHeight*.15:-innerHeight*.07):CK.on?(V.mode?innerHeight*(V.mode==='vol'?.095:.075):E.sel?10:E.e>.05?-4:E.sys?20:-26):innerWidth<=700?(E.sel||V.mode?innerHeight*.16:0):innerHeight<=500?-14:E.e>.05||E.sel||V.mode?24:-16;const oy1=PL?lerp(oy,PL.oy,wc):oy;E.oy=E.oy===undefined?oy1:lerp(E.oy,oy1,k2);E.off+=(ox-E.off)*k2;if(ARR.on){E.off=lerp(ARR.off,ox,ARR.q);E.oy=lerp(ARR.oy,oy1,ARR.q)-A.R*.12*(1-ARR.q)*innerHeight/2/((dist+2)*fv)}cam.setViewOffset(innerWidth,innerHeight,E.off,E.oy,innerWidth,innerHeight);
+ const large=innerWidth>900,ox=accueil?(large?-innerWidth*.2:0):CK.on?(E.sel?170:0):(E.sel||V.mode)&&innerWidth>700?170:0,oy=accueil?(large?innerHeight*.15:-innerHeight*.07):CK.on?(V.mode?innerHeight*(V.mode==='vol'?.095:.075):E.sel?10:E.e>.05?-4:E.sys?20:-26):innerWidth<=700?(E.sel||V.mode?innerHeight*.16:0):innerHeight<=500?-14:E.e>.05||E.sel||V.mode?24:-16;const oy1=PL?lerp(oy,PL.oy,wc):oy;E.oy=E.oy===undefined?oy1:lerp(E.oy,oy1,k2);E.off+=(ox-E.off)*k2;if(ARR.on){E.off=lerp(ARR.off,ox,ARR.q);E.oy=lerp(ARR.oy,oy1,ARR.q)-A.R*.05*(1-ARR.q)*innerHeight/2/((dist+2)*fv)}cam.setViewOffset(innerWidth,innerHeight,E.off,E.oy,innerWidth,innerHeight);
  cam.updateProjectionMatrix();cam.updateMatrixWorld();placeNom(dt);trait();etiquettes();nomme(dt);posForces();decor(dt)}
 function taille(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;CP.setPixelRatio(R.getPixelRatio());CP.setSize(innerWidth,innerHeight)}addEventListener('resize',taille);taille();
 let t0=performance.now();function boucle(t){const dt=Math.min(.05,(t-t0)/1000);t0=t;try{lireMains(t);glisse(dt);net(dt);lecon(dt)}catch(e){console.error(e)}if(accueil){try{sons()}catch(e){console.error(e)}}if(!accueil||(boucle.n=(boucle.n||0)+1)<4){pas(dt);if(!window.sansRendu)CP.render()}requestAnimationFrame(boucle)}
