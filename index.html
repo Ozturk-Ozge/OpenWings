@@ -1384,8 +1384,26 @@ function decor(){document.body.classList.toggle('ouvert',E.e>.08||!!E.sel||!!V.m
 
 /* ---------- 6. Mains ---------- */
 const NOMS={pince:'Turning',deux:'Taking apart',index:'Pointing',zoom:'Zooming',ouverte:'Hand open',attrape:'Holding the page',rien:'Show a hand'};
+let CLK=[-9,null];
 const suivi={};      // mémoire par main
 let tIdx=-9,mode='rien',prec=null,vise=null,dwell=0,visait=undefined,perdu=0,age=0,tps=0,bloque=null,cibles=[],tape=null;
+// une main pince et l'autre est la (pas franchement ouverte), ou les deux mains s'ecartent ou se rapprochent ensemble
+const DU={on:false,n:0,x:0,pe:0,fin:-9,h:[],mot:false,cle:''};
+function finDuo(vus){DU.on=false;DU.fin=tps;DU.n=0;DU.h=[];for(const s of vus)s.lib=true}
+function duoGere(vus,mains,asp,dt){const cle=mains.map(m=>m.id).sort().join();if(accueil||V.mode){if(DU.on)finDuo(vus);DU.h=[];return}
+ if(DU.on&&vus.length<2){if((DU.pe+=dt)>.7)finDuo(vus);DU.h=[];DU.cle=cle;return}DU.pe=0;
+ if(vus.length!==2){DU.h=[];DU.n=0;DU.cle=cle;return}if(cle!==DU.cle){DU.h=[];DU.cle=cle;DU.d=undefined}
+ const [a,b]=vus,q=mains.map((m,i)=>{const s=vus[i],l=m.l,n=(s.fu||[]).filter(Boolean).length;return {c:[(l[0].x+l[5].x+l[17].x)/3*asp,(l[0].y+l[5].y+l[17].y)/3],m:[(l[4].x+l[8].x+l[5].x+l[9].x)/4*asp,(l[4].y+l[8].y+l[5].y+l[9].y)/4],pin:!DU.on&&s.g==='pince'||s.q<.3,ouv:n>=3&&s.q>.5,ferme:s.g==='poing'&&s.q>.3,bas:l[9].y>.88}}),t=(a.t+b.t)/2||.1,D=Math.hypot(q[0].m[0]-q[1].m[0],q[0].m[1]-q[1].m[1]);
+ // deux mains de tailles tres differentes : la petite est loin derriere, ce n'est pas la meme personne
+ const par=Math.min(a.t,b.t)/Math.max(a.t,b.t)>.45;DU.d=DU.d===undefined?D:lerp(DU.d,D,clamp(dt*20,.3,.8));DU.t=t;
+ const h=DU.h;h.push([tps,D,q[0].c,q[1].c,DU.d]);while(tps-h[0][0]>1.2)h.shift();
+ if(!DU.on){const k=h.find(e=>tps-e[0]<=.4),e0=h[0],w=k[3][0]-k[2][0],sg=Math.sign(w)||1,v0=(q[0].c[0]-k[2][0])/t*sg,v1=(q[1].c[0]-k[3][0])/t*sg,ens=par&&tps-e0[0]>.3&&Math.abs(D-k[1])/t>.7&&v0*v1<0&&Math.min(Math.abs(v0),Math.abs(v1))>.22&&!q[0].ferme&&!q[1].ferme;
+  const deux=q[0].pin&&q[1].pin,une=(q[0].pin||q[1].pin)&&!q.some(u=>!u.pin&&(u.ouv||u.ferme||u.bas)),att=deux?2:une?(tape&&tape.but&&tape.but!=='vide'?8:3):99;
+  DU.n=deux||une?DU.n+1:0;if(!par||!ens&&DU.n<att)return;DU.on=true;DU.x=0;DU.mot=ens&&!deux&&!une;DU.m=[a.q,b.q];tape=null}
+ else{DU.m=DU.m.map((m,i)=>Math.min(m,vus[i].q));const o=vus.map((s,i)=>s.q>clamp(DU.m[i]+.16,.3,.46)),R=h.filter(e=>tps-e[0]<1).map(e=>e[4]),im=(Math.max(...R)-Math.min(...R))/t<.34&&tps-h[0][0]>.9;if(DU.mot&&q[0].pin&&q[1].pin)DU.mot=false;
+  // on lache : les deux mains s'ouvrent, ou une main franchement ouverte
+  const lache=DU.mot?im:im&&a.q>.29&&b.q>.29||o[0]&&o[1]||q.some((u,i)=>u.ouv&&o[i]);DU.x=lache?DU.x+1:0;if(DU.x>=(DU.mot?1:o[0]&&o[1]?3:6)){finDuo(vus);return}}
+ for(const s of vus){s.g='pince';s.n=0;s.clic=null;s.tenuC=false;s.arme=false}}
 let taille2=.2,proche=false,sortie=0;
 // Deux mains : presque collées = 0 %, bien écartées = 100 %, quel que soit l'écart de départ. Les distances sont comptées en tailles de main.
 function ecarter(d0,d1,t){const bas=t*1.35,haut=Math.max(Math.min(t*4.2,.85),bas+.2);let e=E.eT;proche=d1<t*2.1;
@@ -1399,16 +1417,18 @@ function doigts(s,L,seul){const d=(a,b)=>Math.hypot(L[a].x-L[b].x,L[a].y-L[b].y)
  const plie=d(8,5)<t*.42&&G<.4&&(s.fd?.[0]??1)<.5,main=s.av<(s.zp>2?1.42:1.3)&&!plie;s.zp=main?Math.min(12,(s.zp||0)+1):Math.max(0,Math.min(s.zp||0,6)-1);
  const de=q=>h.filter(k=>k[0]>=tps-q),bouge=q=>{const w=de(q);return Math.hypot(cx-w[0][2],cy-w[0][3])/t};
  // une rotation (pince qui se deplace) se termine sans zoomer
- const pris=s.g==='pince'||s.e<.24;if(pris){s.pc??={t:tps,x:cx,y:cy};if(Math.hypot(cx-s.pc.x,cy-s.pc.y)/t>.2&&!(s.z?.sens>0)){if(!s.tourne&&s.zf0&&tps-s.zf0[1]<1.6)E.zT=s.zf0[0];s.zf0=null;s.tourne=true}}else if(s.e>.3)s.pc=null;
+ const pris=s.g==='pince'||s.e<.24;if(pris){if(!s.pc){s.pc={t:tps,x:cx,y:cy};s.tourne=false;s.avG=Math.max(...h.filter(k=>k[0]>tps-1&&k[0]<tps-.03).map(k=>k[1]),0)}if(Math.hypot(cx-s.pc.x,cy-s.pc.y)/t>.34&&!(s.z?.sens>0)){if(!s.tourne&&s.zf0&&tps-s.zf0[1]<1.6)E.zT=s.zf0[0];s.zf0=null;s.tourne=true}}else if(s.e>.3)s.pc=null;
  const w3=de(.22),calme3=tps-h[0][0]>.2&&Math.max(...w3.map(k=>k[1]))-Math.min(...w3.map(k=>k[1]))<.07;if(s.tourne&&!pris&&calme3){s.tourne=false;h.splice(0,h.length-1)}
  if(d(8,5)<t*.45&&s.zf0&&(s.fd?.[0]??1)<.5){if(tps-s.zf0[1]<1.8)E.zT=s.zf0[0];s.zf0=null;s.tourne=true} // main fermee : ce n'etait pas un zoom
  if(!seul||s.tourne){s.z=null;return}
- if(s.z){const w=de(.6);if(s.zp<1&&!s.z.pince||tps-s.z.t>.6&&Math.max(...w.map(k=>k[1]))-Math.min(...w.map(k=>k[1]))<.08){s.z=null;s.h=[h.at(-1)];s.zf=tps}return}
- const tenu=s.pc&&tps-s.pc.t>.22||s.pcf&&tps-s.pcf<.5,libre=!tape||tape.but==='vide'&&tps-tape.t>.2;if(s.pc&&tps-s.pc.t>.22&&bouge(.25)<.12)s.pcf=tps;
- if(!libre||s.zp<3&&!(tenu&&s.pcf))return;const w=de(.55);if(w.length<3)return;const mi=w.reduce((a,k)=>k[1]<=a[1]?k:a),ma=w.reduce((a,k)=>k[1]>=a[1]?k:a),av=de(.1)[0][1],up=s.e-mi[1],dn=ma[1]-s.e;
+ // pendant le zoom : refermer vite ne dezoome pas, on peut reouvrir pour zoomer encore
+ if(s.z){if(s.z.sens>0){const a1=de(.12)[0][1];if(!(s.z.pk>=s.e)){s.z.pk=s.e;s.z.but=null}if(a1-s.e>.2){E.zT=clamp(s.z.z*Math.pow(Math.max(s.z.pk,.2)/s.z.g,.85),.6,5);s.z=null;s.zr=tps;s.h=[h.at(-1)];return}}const w=de(.6);if(s.zp<1&&!s.z.pince||tps-s.z.t>.6&&Math.max(...w.map(k=>k[1]))-Math.min(...w.map(k=>k[1]))<.08){s.z=null;s.h=[h.at(-1)];s.zf=tps}return}
+ const tenu=s.pc&&tps-s.pc.t>.15||s.pcf&&tps-s.pcf<.5,libre=!tape||tape.but==='vide'&&tps-tape.t>.2;if(s.pc&&tps-s.pc.t>.15&&bouge(.18)<.2)s.pcf=tps;
+ const cb=tps-CLK[0]<1.1&&CLK[1] instanceof Element,mi0=Math.min(...de(.55).map(k=>k[1])),large=!cb&&mi0<.36&&(tps-(s.zr??-9)<1.6?s.e-mi0>.2:s.e-mi0>.3&&s.e>(s.avG||0)*1.1+.04);
+ if(!libre&&!large||s.zp<3&&!(tenu&&s.pcf)&&!large)return;const w=de(.55);if(w.length<3)return;const mi=w.reduce((a,k)=>k[1]<=a[1]?k:a),ma=w.reduce((a,k)=>k[1]>=a[1]?k:a),av=de(.1)[0][1],up=s.e-mi[1],dn=ma[1]-s.e;
  let r=null;if(up>.13&&s.e-av>.012)r=[mi,1];else if(dn>.13&&av-s.e>.012&&s.zp>=3&&dn/(tps-ma[0]||.01)<2.3)r=[ma,-1];
- if(r&&r[1]>0&&s.clT){const c=s.clT;s.clT=null;if(r[0][0]-c<.45){s.tourne=true;return}}
- if(!r||Math.hypot(cx-r[0][2],cy-r[0][3])/t>.45)return;if(r[1]<0)s.zf0=[E.zT,tps];s.z={g:Math.max(r[0][1],.2),z:E.zT,t:tps,sens:r[1],pince:s.zp<3};if(tape)tape=null}
+ if(r&&r[1]>0&&s.clT&&!large){const c=s.clT;if(r[0][0]-c<.45){if(cb){s.clT=null;s.tourne=true}return}s.clT=null}
+ if(!r||Math.hypot(cx-r[0][2],cy-r[0][3])/t>.45)return;if(r[1]<0)s.zf0=[E.zT,tps];s.z={g:Math.max(r[0][1],.2),z:E.zT,t:tps,sens:r[1],pince:s.zp<3};if(tape)tape=null;if(CLK[3]&&tps-CLK[0]<1.1&&r[1]>0)choisir(CLK[2]||null);CLK[3]=0}
 function zoomDoigts(s,dt){if(!s?.z)return;GN.on=false;const but=clamp(s.z.z*Math.pow(Math.max(s.e,.2)/s.z.g,.85),.6,5),k=Math.log(but/E.zT)*(1-Math.exp(-dt*16));E.zT*=Math.exp(clamp(k,-dt*3.2,dt*3.2))}
 // écart pouce-index en tailles de main ; la profondeur compte, pour qu'un pouce caché derrière l'index ne passe pas pour un contact
 function ecartPI(l){const h=(a,b)=>Math.hypot(l[a].x-l[b].x,l[a].y-l[b].y),T0=Math.max(h(0,9),h(5,17)*1.25)||1e-6,z=Math.abs((l[4].z||0)-(l[8].z||0))/T0;return Math.hypot(h(4,8)/T0,Math.max(0,z-.3)*.9)}
@@ -1443,7 +1463,7 @@ const droit=(w,b)=>{const D=(i,j)=>Math.hypot(w[i].x-w[j].x,w[i].y-w[j].y,(w[i].
 function classer(l,avant,vol,s,w){if(s){const f=s.fd??=[],u=s.fu??=[];[5,9,13,17].forEach((b,i)=>{const v=droit(w||l,b);f[i]=f[i]===undefined?v:lerp(f[i],v,.6);u[i]=f[i]>(u[i]?.7:.84)});const v0=depasse(w||l);s.av=s.av===undefined?v0:lerp(s.av,v0,.45);const seulI=s.av>(avant==='index'?1.2:1.32)&&f[0]>.72,pasI=!s.bord&&!vol&&s.av<(avant==='index'?1.16:1.3);
   const d=(a,b)=>Math.hypot(l[a].x-l[b].x,l[a].y-l[b].y),t=d(0,9)||1e-6,pin=ecartPI(l),[I,m,a,o]=u,n=m+a+o;
   if(!I&&!n&&d(8,5)<t*.45&&!(pin<.32&&d(8,5)>t*.32))return 'poing';
-  if(seulI&&(pin>=.27||avant!=='pince'&&f[0]>.88&&pin>=.13))return 'index';
+  if(seulI&&(pin>=.27||avant!=='pince'&&f[0]>.72&&pin>=.12))return 'index';
   if(vol&&avant!=='pince'&&avant!=='index'&&n>1&&pin>.15)return 'ouverte';
   if(pin<(avant==='pince'?(vol&&n>1?.3:.42):avant==='index'?.24:.27))return 'pince';
   if(!pasI&&!m&&n<2&&(I||(avant==='index'&&pin<1)))return 'index';
@@ -1458,28 +1478,27 @@ function classer(l,avant,vol,s,w){if(s){const f=s.fd??=[],u=s.fu??=[];[5,9,13,17
  return 'ouverte'}
 // mains : [{id, l:[21 points {x,y} miroir 0..1]}]
 function gestes(mains,asp,dt){
- tps+=dt;const vus=mains.map(({id,l})=>{const L=l.map(p=>({x:p.x*asp,y:p.y,z:(p.z||0)*asp})),s=suivi[id]??={g:'ouverte',c:'',n:0,x:null};s.bord=horsCadre(l);const g1=classer(L,s.g,V.mode==='vol'||V.mode==='mot',s,l.w);let g0=g1;s.pi=ecartPI(L);s.ax=l[5].x;s.ay=l[5].y;{const h=s.v??=[];if(h.length&&tps-h.at(-1)[0]>.3)h.length=0;const kx=(l[5].x+l[9].x)/2,ky=(l[5].y+l[9].y)/2;let ox=l[8].x-kx,oy=l[8].y-ky;if(s.g==='index'&&s.o0&&Math.hypot(ox-s.o0[0],oy-s.o0[1])>.075&&(s.sa=(s.sa||0)+1)<4)[ox,oy]=s.o0;else{s.sa=0;s.o0=[ox,oy]}h.push([tps,s.pi,s.ax,s.ay,ox,oy]);while(tps-h[0][0]>1.6)h.shift();ancre(s,h,kx,ky,ox,oy,dt)}if(s.g==='index'&&g0!=='pince'&&s.pi<.285&&s.v.some(k=>tps-k[0]<.9&&k[1]-s.pi>.38))g0='pince';const faux=g0==='pince'&&s.g!=='pince'&&([3,4,7,8].some(i=>l[i].x<.008||l[i].x>.992||l[i].y<.008||l[i].y>.992)||s.g==='index'&&l.w&&touche3(l.w)>.5),bout=[3,4,7,8].some(i=>l[i].x<.008||l[i].x>.992||l[i].y<.008||l[i].y>.992),cl=detecteClic(s,L,l.w,s.g==='index'&&!bout&&!s.z&&!(s.av<1.22),dt),vc=cl||(g0==='pince'&&s.g!=='pince'&&!faux&&s.g!=='index'?vraiClic(s):null),
+ tps+=dt;const vus=mains.map(({id,l})=>{const L=l.map(p=>({x:p.x*asp,y:p.y,z:(p.z||0)*asp})),s=suivi[id]??={g:'ouverte',c:'',n:0,x:null};s.bord=horsCadre(l);const g1=classer(L,s.g,V.mode==='vol'||V.mode==='mot',s,l.w);let g0=g1;s.pi=ecartPI(L);s.ax=l[5].x;s.ay=l[5].y;{const h=s.v??=[];if(h.length&&tps-h.at(-1)[0]>.3)h.length=0;const kx=(l[5].x+l[9].x)/2,ky=(l[5].y+l[9].y)/2;let ox=l[8].x-kx,oy=l[8].y-ky;if(s.g==='index'&&s.o0&&Math.hypot(ox-s.o0[0],oy-s.o0[1])>.075&&(s.sa=(s.sa||0)+1)<4)[ox,oy]=s.o0;else{s.sa=0;s.o0=[ox,oy]}h.push([tps,s.pi,s.ax,s.ay,ox,oy]);while(tps-h[0][0]>1.6)h.shift();ancre(s,h,kx,ky,ox,oy,dt)}if(s.g==='index'&&g0!=='pince'&&s.pi<.285&&s.v.some(k=>tps-k[0]<.9&&k[1]-s.pi>.38))g0='pince';const faux=g0==='pince'&&s.g!=='pince'&&([3,4,7,8].some(i=>l[i].x<.008||l[i].x>.992||l[i].y<.008||l[i].y>.992)||s.g==='index'&&l.w&&touche3(l.w)>.5),bout=[3,4,7,8].some(i=>l[i].x<.008||l[i].x>.992||l[i].y<.008||l[i].y>.992),cl=detecteClic(s,L,l.w,s.g==='index'&&!bout&&!s.z&&!(tps-(s.zr??-9)<.8)&&!(s.av<1.22),dt),vc=cl||(g0==='pince'&&s.g!=='pince'&&!faux&&s.g!=='index'?vraiClic(s):null),
    g=g0==='pince'&&s.g!=='pince'&&!vc&&(faux||accueil)?(s.g==='index'?'index':'ouverte'):g0==='pince'&&s.g==='index'&&!vc&&!((s.tc=(s.tc||0)+1)>=12&&s.q<.2&&s.v.some(k=>k[1]>.42))?'index':g0;if(g0!=='pince')s.tc=0;if(cl){s.clic=cl[0];s.tenuC=true}else if(vc)s.clic=vc[0];else if(g0!=='pince'&&!s.tenuC)s.clic=null;
   if(cl){s.g='pince';s.n=0}else if(s.tenuC&&s.q<Math.min(s.lim+.09,s.qmin+.16)&&s.g==='pince')s.n=0;else if(s.tenuC&&s.g==='pince'){s.tenuC=false;s.g=g==='pince'?'index':g;s.clic=null;s.n=0}
-  else if(g===s.g)s.n=0;else if(g===s.c){if(++s.n>=(s.g==='index'&&g==='ouverte'?(s.bord?12:7):g==='pince'?(vc?1:2):s.g==='pince'?1:2)){s.g=g;s.n=0}}else{s.c=g;s.n=0}
-  if(mains.length===2&&!accueil&&!V.mode){const ot=mains.find(m=>m.id!==id),o=ot&&suivi[ot.id],op=o&&(o.g==='pince'||o.duo),H=l.w||L,hd=(a,b)=>Math.hypot(H[a].x-H[b].x,H[a].y-H[b].y,l.w?(H[a].z||0)-(H[b].z||0):0),ferme=hd(8,5)<.42*Math.max(hd(0,9),hd(5,17));
-   if(s.duo){s.dm=Math.min(s.dm,s.q);if(s.q>clamp(s.dm+.14,.27,.44)){if(++s.dn>=2){s.duo=false;s.dn=0;s.g=g0==='pince'?'ouverte':g0;s.n=0}}else{s.dn=0;s.g='pince';s.n=0}}
-   else if(o&&(s.g==='pince'?op:!ferme&&(op?s.q<Math.max(.3,Math.min(.4,(s.B||0)*.7)):s.q<.26&&o.q<.28))){if(++s.dn>=(s.g==='pince'?1:2)){s.duo=true;s.dm=s.q;s.dn=0;s.g='pince';s.n=0;s.clic=null;s.tenuC=false}}else s.dn=0}
-  else{s.duo=false;s.dn=0}
+  else if(g===s.g)s.n=0;else if(g===s.c){if(++s.n>=(s.g==='index'&&g==='ouverte'?(s.bord?12:7):g==='pince'?(vc?1:2):s.g==='pince'?(accueil?1:3):2)){s.g=g;s.n=0}}else{s.c=g;s.n=0}
   s.t=Math.hypot(L[0].x-L[9].x,L[0].y-L[9].y);doigts(s,L,mains.length===1&&!accueil&&(!V.mode||V.mode==='tour'));const px=(l[4].x+l[8].x)/2,py=(l[4].y+l[8].y)/2,b=s.g==='index'?{x:s.cx,y:s.cy}:s.g==='pince'?{x:px,y:py}:l[9];
   if(s.x===null||s.bg!==s.g){s.x=b.x;s.y=b.y;s.bg=s.g}else{const D=Math.max(dt,.008),v=Math.hypot(b.x-s.bx,b.y-s.by)/D;s.vi=lerp(s.vi||0,v,.5);const al=1-Math.exp(-D*13);s.wx=lerp(s.wx||0,(b.x-s.bx)/D,al);s.wy=lerp(s.wy||0,(b.y-s.by)/D,al);const fc=(s.g==='index'?1.9:1.5)+Math.hypot(s.wx,s.wy)*(s.g==='index'?70:42),a=1/(1+1/(2*PI*fc*D));s.x=lerp(s.x,b.x,a);s.y=lerp(s.y,b.y,a)}s.bx=b.x;s.by=b.y;return s});
  for(const k in suivi)if(!mains.some(m=>m.id===k))delete suivi[k];
+ duoGere(vus,mains,asp,dt);for(const s of vus)if(s.lib&&!DU.on){if(s.g!=='pince'&&tps-DU.fin>.3)s.lib=false;else s.g='ouverte'}
  const pin=vus.filter(s=>s.g==='pince');let g='rien',p=null;
  if(accueil&&vus.length===1&&attrape(vus[0],mains[0].l,dt)){g='attrape';p=null;tape=null}
  else if(vus.length===1&&vus[0].z){g='zoom';p=[0,0];tape=null}
+ else if(DU.on){if(vus.length<2){g='deux';taille2=DU.t}else{g='deux';taille2=DU.t;p=[DU.d/asp,0]}}
+ else if(tps-DU.fin<.45&&!accueil)g=vus.length?'ouverte':'rien';
  else if(pin.length>=2){g='deux';taille2=(pin[0].t+pin[1].t)/2;p=[Math.hypot(pin[0].x-pin[1].x,(pin[0].y-pin[1].y)/asp),0]}
  else if(pin.length){g='pince';p=[pin[0].x,pin[0].y]}
  else{const i=vus.find(s=>s.g==='index');if(i){g='index';const vv=Math.hypot(i.wx||0,i.wy||0),av=.055*vv/(vv+.11);p=[i.x+(i.wx||0)*av,i.y+(i.wy||0)*av]}else if(vus.length)g='ouverte'}
  if(g==='rien'&&mode!=='rien'&&(perdu+=dt)<.25)return;perdu=0;
   // pincer juste après avoir visé = cliquer : tout de suite sur un bouton, au relâchement sur une pièce (sinon c'est une rotation)
- if(g==='index')tIdx=tps;if((mode==='index'||(mode==='ouverte'&&tps-tIdx<.7))&&g==='pince'&&pin[0].clic){const k=avantClic(pin[0].clic);if(k&&tps-k[0]<2){posePoint(k[2],k[3]);if(k[1] instanceof Element&&!k[1].closest('#mos')){tape={fait:1};valider(k[1])}else tape={but:k[1],t:tps,x:pin[0].ax,y:pin[0].ay}}cibles=[]}
- else if(tape){if(g==='pince'){if(!tape.fait&&(tps-tape.t>1||Math.hypot(pin[0].ax-tape.x,pin[0].ay-tape.y)>(accueil?.018:.04)))tape=null}else{if(!tape.fait&&g!=='rien'&&g!=='deux')valider(tape.but);tape=null}}
- age+=dt;if(mode==='deux'&&g!=='deux'&&!V.mode){if(E.eT<.12||(E.eT<.4&&proche))setE(0);else if(E.eT>.92)setE(1);if((sortie+=dt)<(mains.length<2?.6:.3))return}else sortie=0;if(g!==mode){if(mode==='attrape')tient(false);else if(g==='attrape')tient(true);mode=g;$('geste').dataset.g=g;age=0;prec=null;dwell=0;visait=undefined;$('geste').textContent=accueil&&g==='pince'?'Selecting':g==='deux'&&V.mode?'One hand is enough':NOMS[g];if(g!=='index'){marquer(null);E.hov=null;if(!(g==='pince'&&(accueil||pin[0].clic)))cachePoint()}$('cur').classList.toggle('prise',g==='pince')}
+ if(g==='index')tIdx=tps;if((mode==='index'||(mode==='ouverte'&&tps-tIdx<.7))&&g==='pince'&&pin[0].clic){const k=vus.length===2&&vus.some(s=>s!==pin[0]&&s.q<.42)?null:avantClic(pin[0].clic);if(k)CLK=[tps,k[1],E.sel];if(k&&tps-k[0]<2){posePoint(k[2],k[3]);if(k[1] instanceof Element&&!k[1].closest('#mos')){tape={fait:1};valider(k[1])}else tape={but:k[1],t:tps,x:pin[0].ax,y:pin[0].ay}}cibles=[]}
+ else if(tape){if(g==='pince'){if(!tape.fait&&(tps-tape.t>1||Math.hypot(pin[0].ax-tape.x,pin[0].ay-tape.y)>(accueil?.018:.04)))tape=null}else if(!tape.fait&&g!=='rien'&&g!=='deux'&&tape.but!=='vide'&&tps-(tape.rel??=tps)<.15);else{if(!tape.fait&&g!=='rien'&&g!=='deux'){valider(tape.but);if(tape.but!=='vide')CLK[3]=1}tape=null}}
+ age+=dt;if(mode==='deux'&&g!=='deux'&&!V.mode){if(E.eT<.12||(E.eT<.4&&proche))setE(0);else if(E.eT>.92)setE(1);sortie=0}else sortie=0;if(g!==mode){if(mode==='attrape')tient(false);else if(g==='attrape')tient(true);mode=g;$('geste').dataset.g=g;age=0;prec=null;dwell=0;visait=undefined;$('geste').textContent=accueil&&g==='pince'?'Selecting':g==='deux'&&V.mode?'One hand is enough':NOMS[g];if(g!=='index'){marquer(null);E.hov=null;if(!(g==='pince'&&(accueil||pin[0].clic)))cachePoint()}$('cur').classList.toggle('prise',g==='pince')}
  if(V.mode){if(g==='ouverte'&&mains.length===1&&(vus[0].g!=='poing'||V.mode==='mot'||V.ref)){lach=0;manche(mains[0].l,mains[0].l.map(p=>({x:p.x*asp,y:p.y})))}else{lach+=dt;if(g==='index'||g==='pince'||lach>.3)V.rT*=.9,V.pT*=.9,V.yT*=.9;if(lach>1)lacheMain()}}
  if(!p)return;
  if(prec&&(age>.15||g==='zoom'||g==='deux'||accueil&&age>0)){const dx=p[0]-prec[0],dy=p[1]-prec[1];
