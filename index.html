@@ -501,6 +501,14 @@ body:not([data-v=home]) #home.quitte{display:block;pointer-events:none;overflow:
 #pg :is(#dock,#tops,#gchif,#outils,#outils .reg,#outils .act,label:has(#ecl),#bas,#mains1,#sys,.pv,#sousav,header>a){transition:opacity .45s,visibility .35s}
 #pg.arr :is(#dock,#tops,#gchif,#outils,#outils .reg,#outils .act,label:has(#ecl),#bas,#mains1,#sys,.pv,#sousav,header>a){opacity:0!important}
 #pg.arn #nomav{opacity:0!important;transition:none!important}#pg.ck #nomav{transition:none!important}
+
+#pg.ck #dock{left:206px;right:auto;margin:0}#pg.ck #dock .act{gap:5px}#pg.ck.mains #dock .fort{min-width:92px}
+#pg.ck #ret{position:fixed;left:28px;bottom:22px;height:64px;box-sizing:border-box;display:inline-flex;align-items:center;gap:9px;padding:0 22px 0 17px;border-radius:99px;background:#fffffff2;box-shadow:0 0 0 .5px #1d2a3a14,0 24px 64px #1d2a3a2e;font:600 16px/1 var(--corps)!important;white-space:nowrap;z-index:4;pointer-events:auto}
+#pg.ck #ret::before{content:"";width:16px;height:16px;flex:none;background:radial-gradient(circle 2.7px,currentColor 96%,#0000) 0 0/8px 8px}#pg.ck #ret:hover{background:#fff;color:var(--acc)!important}
+#pg.ck .pv{top:auto!important;bottom:98px!important;height:48px;padding:0 16px!important;border-radius:99px;background:#ffffffd9;box-shadow:0 0 0 .5px #1d2a3a14,0 10px 30px #1d2a3a1f;display:inline-flex!important;align-items:center;font-size:15px!important}
+#pg.ck #avs{right:auto!important}#pg.ck:is([data-mode=vol],[data-mode=mot]) .pv{display:none!important}
+#pg.ck #ret.vise,#pg.ck .pv.vise{outline:3px solid var(--acc);outline-offset:2px}
+@media(max-width:1330px){#pg.ck #ret{padding:0 16px 0 13px;font-size:15px!important}#pg.ck #dock{left:182px}#pg.ck.mains #dock .fort{min-width:80px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
 </head><body data-v="home" id="pg">
@@ -1390,7 +1398,8 @@ const suivi={};      // mémoire par main
 let tIdx=-9,mode='rien',prec=null,vise=null,dwell=0,visait=undefined,perdu=0,age=0,tps=0,bloque=null,cibles=[],tape=null;
 // une main pince et l'autre est la (pas franchement ouverte), ou les deux mains s'ecartent ou se rapprochent ensemble
 const DU={on:false,n:0,x:0,pe:0,fin:-9,h:[],mot:false,cle:''};
-function finDuo(vus){DU.on=false;DU.fin=tps;DU.n=0;DU.h=[];for(const s of vus)s.lib=true}
+function gardeE(){const k=(DU.E||[]).findLast(e=>tps-e[0]>=.22)||DU.E?.[0];if(k)setE(k[1])}
+function finDuo(vus){DU.E=[];DU.bas=false;DU.on=false;DU.fin=tps;DU.n=0;DU.h=[];for(const s of vus)s.lib=true}
 // deux mains bien ouvertes : zoom. Une main pincee, un poing ou un index seul ne comptent pas comme ouverts.
 const DZ={on:false,n:0,x:0,h:[],lib:0,cle:''};
 function zoomDeux(vus,mains,asp,dt){const ok=vus.length===2&&!accueil&&(!V.mode||V.mode==='tour')&&!DU.on,cle=mains.map(m=>m.id).sort().join();if(!ok){DZ.on=false;DZ.n=0;DZ.h=[];return}
@@ -1405,16 +1414,19 @@ function zoomDeux(vus,mains,asp,dt){const ok=vus.length===2&&!accueil&&(!V.mode|
  if(!DZ.lib){const e=DZ.d-DZ.d0;if(Math.abs(e)<.22*t)return;DZ.lib=1;DZ.d0+=Math.sign(e)*.22*t}
  GN.on=false;const m=1.1*t,but=clamp(DZ.z0*Math.pow(Math.max(DZ.d,m)/Math.max(DZ.d0,m),1.15),.55,5);E.zT*=Math.exp(clamp(Math.log(but/E.zT)*(1-Math.exp(-dt*18)),-dt*4,dt*4))}
 function duoGere(vus,mains,asp,dt){zoomDeux(vus,mains,asp,dt);if(DZ.on){DU.h=[];DU.n=0;return}const cle=mains.map(m=>m.id).sort().join();if(accueil||V.mode){if(DU.on)finDuo(vus);DU.h=[];return}
- if(DU.on&&vus.length<2){if((DU.pe+=dt)>.7)finDuo(vus);DU.h=[];DU.cle=cle;return}DU.pe=0;
+ if(DU.on&&vus.length<2){const part=Object.values(PA).some(q=>q.on)||DU.bas;if((DU.pe+=dt)>.3||part||!vus.length){gardeE();finDuo(vus)}DU.h=[];DU.cle=cle;return}DU.pe=0;
  if(vus.length!==2){DU.h=[];DU.n=0;DU.cle=cle;return}if(cle!==DU.cle){DU.h=[];DU.cle=cle;DU.d=undefined}
  const [a,b]=vus,q=mains.map((m,i)=>{const s=vus[i],l=m.l,n=(s.fu||[]).filter(Boolean).length;return {c:[(l[0].x+l[5].x+l[17].x)/3*asp,(l[0].y+l[5].y+l[17].y)/3],m:[(l[4].x+l[8].x+l[5].x+l[9].x)/4*asp,(l[4].y+l[8].y+l[5].y+l[9].y)/4],pin:!DU.on&&s.g==='pince'||s.q<.3,ouv:n>=3&&s.q>.5,ferme:s.g==='poing'&&s.q>.3,bas:l[9].y>.88}}),t=(a.t+b.t)/2||.1,D=Math.hypot(q[0].m[0]-q[1].m[0],q[0].m[1]-q[1].m[1]);
  // deux mains de tailles tres differentes : la petite est loin derriere, ce n'est pas la meme personne
  const par=Math.min(a.t,b.t)/Math.max(a.t,b.t)>.45;DU.d=DU.d===undefined?D:lerp(DU.d,D,clamp(dt*20,.3,.8));DU.t=t;
  const h=DU.h;h.push([tps,D,q[0].c,q[1].c,DU.d]);while(tps-h[0][0]>1.2)h.shift();
  if(!DU.on){const k=h.find(e=>tps-e[0]<=.4),e0=h[0],w=k[3][0]-k[2][0],sg=Math.sign(w)||1,v0=(q[0].c[0]-k[2][0])/t*sg,v1=(q[1].c[0]-k[3][0])/t*sg,ens=par&&tps-e0[0]>.3&&Math.abs(D-k[1])/t>.7&&v0*v1<0&&Math.min(Math.abs(v0),Math.abs(v1))>.22&&!q[0].ferme&&!q[1].ferme&&!(q[0].ouv&&q[1].ouv);
-  const deux=q[0].pin&&q[1].pin,une=(q[0].pin||q[1].pin)&&!q.some(u=>!u.pin&&(u.ouv||u.ferme||u.bas)),att=deux?2:une?(tape&&tape.but&&tape.but!=='vide'?8:3):99;
-  DU.n=deux||une?DU.n+1:0;if(!par||!ens&&DU.n<att)return;DU.on=true;DU.x=0;DU.mot=ens&&!deux&&!une;DU.m=[a.q,b.q];tape=null}
- else{DU.m=DU.m.map((m,i)=>Math.min(m,vus[i].q));const o=vus.map((s,i)=>s.q>clamp(DU.m[i]+.16,.3,.46)),R=h.filter(e=>tps-e[0]<1).map(e=>e[4]),im=(Math.max(...R)-Math.min(...R))/t<.34&&tps-h[0][0]>.9;if(DU.mot&&q[0].pin&&q[1].pin)DU.mot=false;
+  const deux=q[0].pin&&q[1].pin,une=(q[0].pin||q[1].pin)&&Math.abs(q[0].c[1]-q[1].c[1])<1.7*t&&!q.some(u=>!u.pin&&(u.ouv||u.ferme||u.bas)),att=deux?2:une?(tape&&tape.but&&tape.but!=='vide'?8:3):99;
+  DU.n=deux||une?DU.n+1:0;if(!par||!ens&&DU.n<att||tps-DU.fin<.45)return;DU.on=true;DU.x=0;DU.mot=ens&&!deux&&!une;DU.m=[a.q,b.q];tape=null}
+ else{(DU.E??=[]).push([tps,E.eT]);while(tps-DU.E[0][0]>.5)DU.E.shift();
+  // une seule main descend nettement : elle part
+  {const k=h.find(e=>tps-e[0]<=.17),d0=q[0].c[1]-k[2][1],d1=q[1].c[1]-k[3][1],x0=Math.abs(q[0].c[0]-k[2][0]),x1=Math.abs(q[1].c[0]-k[3][0]);DU.bas=Math.max(d0,d1)>.2*t;if(tps-k[0]>.08&&(d0>.42*t&&d0>x0*1.3&&d1<d0*.45||d1>.42*t&&d1>x1*1.3&&d0<d1*.45||d0>.42*t&&d1>.42*t&&d0+d1>1.6*(x0+x1))){gardeE();finDuo(vus);return}}
+  DU.m=DU.m.map((m,i)=>Math.min(m,vus[i].q));const o=vus.map((s,i)=>s.q>clamp(DU.m[i]+.16,.3,.46)),R=h.filter(e=>tps-e[0]<1).map(e=>e[4]),im=(Math.max(...R)-Math.min(...R))/t<.34&&tps-h[0][0]>.9;if(DU.mot&&q[0].pin&&q[1].pin)DU.mot=false;
   // on lache : les deux mains s'ouvrent, ou une main franchement ouverte
   const lache=DU.mot?im:im&&a.q>.29&&b.q>.29||o[0]&&o[1]||q.some((u,i)=>u.ouv&&o[i]);DU.x=lache?DU.x+1:0;if(DU.x>=(DU.mot?1:o[0]&&o[1]?3:6)){finDuo(vus);return}}
  for(const s of vus){s.g='pince';s.n=0;s.clic=null;s.tenuC=false;s.arme=false}}
@@ -1470,7 +1482,7 @@ function detecteClic(s,l,w,vise,dt){const q=ecartClic(l,w),h=s.qh??=[];if(h.leng
  const W=w||l,dd=(a,b)=>Math.hypot(W[a].x-W[b].x,W[a].y-W[b].y,w?(W[a].z||0)-(W[b].z||0):0);if(dd(8,5)<.5*Math.max(dd(0,9),dd(5,17)))return null; // index replie : c'est un poing
  if(!vise||s.q>lim||chute<Math.max(.08,B*.265)||!av||av[1]>B*.93&&q>lim*.8)return null;
  // debut du geste : dernier instant ou le pouce etait encore pres de sa place
- let d=h[0];for(const k of h)if(k[1]>=B-.2*chute)d=k;if(tps-d[0]>1.1||Math.hypot(d[2]-s.ax,d[3]-s.ay)>.09)return null;
+ let d=h[0];for(const k of h)if(k[1]>=B-.2*chute)d=k;if(tps-d[0]>(s.q<.16?1.1:.55)||Math.hypot(d[2]-s.ax,d[3]-s.ay)>.09)return null;
  s.arme=false;s.qmin=s.q;s.lim=lim;s.clT=tps;return d}
 const horsCadre=l=>[0,1,2,4,5,8,17].some(i=>l[i].x<.012||l[i].x>.988||l[i].y<.012||l[i].y>.988);
 const droit=(w,b)=>{const D=(i,j)=>Math.hypot(w[i].x-w[j].x,w[i].y-w[j].y,(w[i].z||0)-(w[j].z||0));return D(b,b+3)/(D(b,b+1)+D(b+1,b+2)+D(b+2,b+3)||1e-6)};
@@ -1491,28 +1503,32 @@ function classer(l,avant,vol,s,w){if(s){const f=s.fd??=[],u=s.fu??=[];[5,9,13,17
  if(!m&&!a&&!o&&(I||(avant==='index'&&pin<1)))return 'index';
  return 'ouverte'}
 // mains : [{id, l:[21 points {x,y} miroir 0..1]}]
-const SO={n:0,b:false};
+const SO={n:0,b:false},CB={t:-9},PA={};
+function partie(m,dt){const l=m.l,q=PA[m.id]??={v:0,t:tps,on:false},y=(l[0].y+l[9].y)/2,x=(l[0].x+l[9].x)/2,b=Math.min(l[8].y,l[12].y,l[5].y);if(tps-q.t>.3||q.y===undefined){q.v=0;q.y=y}q.v=lerp(q.v,(y-q.y)/Math.max(dt,.008),.5);q.y=y;q.t=tps;
+ const bord=x<.015||x>.985||b>(V.mode?.93:.82);q.on=q.on?bord||b>.64&&!V.mode&&!accueil||q.v>.5:bord||!V.mode&&!(accueil&&suivi[m.id]?.att)&&b>.67&&q.v>.85;return q.on}
 function gestes(mains,asp,dt){
- tps+=dt;const vus=mains.map(({id,l})=>{const L=l.map(p=>({x:p.x*asp,y:p.y,z:(p.z||0)*asp})),s=suivi[id]??={g:'ouverte',c:'',n:0,x:null};s.bord=horsCadre(l);const g1=classer(L,s.g,V.mode==='vol'||V.mode==='mot',s,l.w);let g0=g1;s.pi=ecartPI(L);s.ax=l[5].x;s.ay=l[5].y;{const h=s.v??=[];if(h.length&&tps-h.at(-1)[0]>.3)h.length=0;const kx=(l[5].x+l[9].x)/2,ky=(l[5].y+l[9].y)/2;let ox=l[8].x-kx,oy=l[8].y-ky;if(s.g==='index'&&s.o0&&Math.hypot(ox-s.o0[0],oy-s.o0[1])>.075&&(s.sa=(s.sa||0)+1)<4)[ox,oy]=s.o0;else{s.sa=0;s.o0=[ox,oy]}h.push([tps,s.pi,s.ax,s.ay,ox,oy]);while(tps-h[0][0]>1.6)h.shift();ancre(s,h,kx,ky,ox,oy,dt)}if(s.g==='index'&&g0!=='pince'&&s.pi<.285&&s.v.some(k=>tps-k[0]<.9&&k[1]-s.pi>.38))g0='pince';const faux=g0==='pince'&&s.g!=='pince'&&([3,4,7,8].some(i=>l[i].x<.008||l[i].x>.992||l[i].y<.008||l[i].y>.992)||s.g==='index'&&l.w&&touche3(l.w)>.5),bout=[3,4,7,8].some(i=>l[i].x<.008||l[i].x>.992||l[i].y<.008||l[i].y>.992),cl=detecteClic(s,L,l.w,s.g==='index'&&!bout&&!s.z&&!(tps-(s.zr??-9)<.8)&&!(s.av<1.22),dt),vc=cl||(g0==='pince'&&s.g!=='pince'&&!faux&&s.g!=='index'?vraiClic(s):null),
+ tps+=dt;for(const k in PA)if(tps-PA[k].t>1)delete PA[k];mains=mains.filter(m=>!partie(m,dt));const vus=mains.map(({id,l})=>{const L=l.map(p=>({x:p.x*asp,y:p.y,z:(p.z||0)*asp})),s=suivi[id]??={g:'ouverte',c:'',n:0,x:null};s.bord=horsCadre(l);const g1=classer(L,s.g,V.mode==='vol'||V.mode==='mot',s,l.w);let g0=g1;s.pi=ecartPI(L);s.ax=l[5].x;s.ay=l[5].y;{const h=s.v??=[];if(h.length&&tps-h.at(-1)[0]>.3)h.length=0;const kx=(l[5].x+l[9].x)/2,ky=(l[5].y+l[9].y)/2;let ox=l[8].x-kx,oy=l[8].y-ky;if(s.g==='index'&&s.o0&&Math.hypot(ox-s.o0[0],oy-s.o0[1])>.075&&(s.sa=(s.sa||0)+1)<4)[ox,oy]=s.o0;else{s.sa=0;s.o0=[ox,oy]}h.push([tps,s.pi,s.ax,s.ay,ox,oy]);while(tps-h[0][0]>1.6)h.shift();ancre(s,h,kx,ky,ox,oy,dt)}if(s.g==='index'&&g0!=='pince'&&s.pi<.285&&s.v.some(k=>tps-k[0]<.9&&k[1]-s.pi>.38))g0='pince';const faux=g0==='pince'&&s.g!=='pince'&&([3,4,7,8].some(i=>l[i].x<.008||l[i].x>.992||l[i].y<.008||l[i].y>.992)||s.g==='index'&&l.w&&touche3(l.w)>.5),bout=[3,4,7,8].some(i=>l[i].x<.008||l[i].x>.992||l[i].y<.008||l[i].y>.992),cl=detecteClic(s,L,l.w,s.g==='index'&&!bout&&!s.z&&!(tps-(s.zr??-9)<.8)&&!(s.av<1.22),dt),vc=cl||(g0==='pince'&&s.g!=='pince'&&!faux&&s.g!=='index'?vraiClic(s):null),
    g=g0==='pince'&&s.g!=='pince'&&!vc&&(faux||accueil)?(s.g==='index'?'index':'ouverte'):g0==='pince'&&s.g==='index'&&!vc&&!((s.tc=(s.tc||0)+1)>=12&&s.q<.2&&s.v.some(k=>k[1]>.42))?'index':g0;if(g0!=='pince')s.tc=0;if(cl){s.clic=cl[0];s.tenuC=true}else if(vc)s.clic=vc[0];else if(g0!=='pince'&&!s.tenuC)s.clic=null;
-  if(cl){s.g='pince';s.n=0}else if(s.tenuC&&s.q<Math.min(s.lim+.09,s.qmin+.16)&&s.g==='pince')s.n=0;else if(s.tenuC&&s.g==='pince'){s.tenuC=false;s.g=g==='pince'?'index':g;s.clic=null;s.n=0}
-  else if(g===s.g)s.n=0;else if(g===s.c){if(++s.n>=(s.g==='index'&&g==='ouverte'?(s.bord?12:7):g==='pince'?(vc?1:2):s.g==='pince'?(accueil?1:3):2)){s.g=g;s.n=0}}else{s.c=g;s.n=0}
+  if(s.g==='pince'&&!DU.on&&!accueil){s.pm=Math.min(s.pm??9,s.q);s.px0??=s.ax;s.py0??=s.ay;if(Math.hypot(s.ax-s.px0,s.ay-s.py0)>.045)s.tr=true;const so=Math.min(clamp(s.pm+(s.tr?.32:.17),s.tr?.36:.26,s.tr?.56:.46),s.pB?Math.max(s.pm+(s.tr?.07:.04),s.pm+(s.tr?.74:.5)*(s.pB-s.pm)):9);s.po=s.q>so?(s.po||0)+1:0}else{s.pm=s.px0=s.py0=undefined;s.tr=false;s.po=0;s.pB=s.B}
+  const tient=s.g==='pince'&&!DU.on&&!accueil&&s.pm<.32&&s.po<3;
+  if(cl){s.g='pince';s.n=0}else if(tient)s.n=0;else if(s.g==='pince'&&s.po>=3){s.tenuC=false;s.clic=null;s.g=g==='pince'?(s.av>1.2?'index':'ouverte'):g;s.n=0}else if(s.tenuC&&s.q<Math.min(s.lim+.09,s.qmin+.16)&&s.g==='pince')s.n=0;else if(s.tenuC&&s.g==='pince'){s.tenuC=false;s.g=g==='pince'?'index':g;s.clic=null;s.n=0}
+  else if(g===s.g)s.n=0;else if(g===s.c){if(++s.n>=(g==='pince'&&!accueil&&!vc?(s.q<(s.av>1.22?.15:.25)?4:99):s.g==='index'&&g==='ouverte'?(s.bord?12:7):g==='pince'?(vc?1:2):s.g==='pince'?(accueil?1:3):2)){s.g=g;s.n=0}}else{s.c=g;s.n=0}
   s.t=Math.hypot(L[0].x-L[9].x,L[0].y-L[9].y);doigts(s,L,false);const px=(l[4].x+l[8].x)/2,py=(l[4].y+l[8].y)/2,b=s.g==='index'?{x:s.cx,y:s.cy}:s.g==='pince'?{x:px,y:py}:l[9];
   if(s.x===null||s.bg!==s.g){s.x=b.x;s.y=b.y;s.bg=s.g}else{const D=Math.max(dt,.008),v=Math.hypot(b.x-s.bx,b.y-s.by)/D;s.vi=lerp(s.vi||0,v,.5);const al=1-Math.exp(-D*13);s.wx=lerp(s.wx||0,(b.x-s.bx)/D,al);s.wy=lerp(s.wy||0,(b.y-s.by)/D,al);const fc=(s.g==='index'?1.9:1.5)+Math.hypot(s.wx,s.wy)*(s.g==='index'?70:42),a=1/(1+1/(2*PI*fc*D));s.x=lerp(s.x,b.x,a);s.y=lerp(s.y,b.y,a)}s.bx=b.x;s.by=b.y;return s});
  for(const k in suivi)if(!mains.some(m=>m.id===k))delete suivi[k];
- duoGere(vus,mains,asp,dt);for(const s of vus)if(s.lib&&!DU.on){if(s.g!=='pince'&&tps-DU.fin>.3)s.lib=false;else s.g='ouverte'}
+ duoGere(vus,mains,asp,dt);for(const s of vus)if(s.lib&&!DU.on){if(s.g!=='pince'&&s.q>.24&&tps-DU.fin>.1)s.lib=false;else s.g='ouverte'}
  const pin=vus.filter(s=>s.g==='pince');let g='rien',p=null;
  if(accueil&&vus.length===1&&attrape(vus[0],mains[0].l,dt)){g='attrape';p=null;tape=null}
  else if(DZ.on){g='zoom';p=null;tape=null}
  else if(DU.on){if(vus.length<2){g='deux';taille2=DU.t}else{g='deux';taille2=DU.t;p=[DU.d/asp,0]}}
- else if(tps-DU.fin<.45&&!accueil)g=vus.length?'ouverte':'rien';
+ else if(tps-DU.fin<.15&&!accueil)g=vus.length?'ouverte':'rien';
  else if(pin.length>=2){g='deux';taille2=(pin[0].t+pin[1].t)/2;p=[Math.hypot(pin[0].x-pin[1].x,(pin[0].y-pin[1].y)/asp),0]}
  else if(pin.length){g='pince';p=[pin[0].x,pin[0].y]}
  else{const i=vus.find(s=>s.g==='index');if(i){g='index';const vv=Math.hypot(i.wx||0,i.wy||0),av=.055*vv/(vv+.11);p=[i.x+(i.wx||0)*av,i.y+(i.wy||0)*av]}else if(vus.length)g='ouverte'}
  if(vus.length){SO.n=0;const m=mains[0].l;SO.b=[0,5,8].some(i=>m[i].x<.07||m[i].x>.93||m[i].y>.9)}else if(++SO.n>=(SO.b?1:2)&&PT.vu){marquer(null);E.hov=null;cachePoint()}
  if(g==='rien'&&mode!=='rien'&&(perdu+=dt)<.25)return;perdu=0;
   // pincer juste après avoir visé = cliquer : tout de suite sur un bouton, au relâchement sur une pièce (sinon c'est une rotation)
- if(g==='index')tIdx=tps;if((mode==='index'||(mode==='ouverte'&&tps-tIdx<.7))&&g==='pince'&&pin[0].clic){const k=vus.length===2&&vus.some(s=>s!==pin[0]&&s.q<.42)?null:avantClic(pin[0].clic);if(k)CLK=[tps,k[1],E.sel];if(k&&tps-k[0]<2){posePoint(k[2],k[3]);if(k[1] instanceof Element&&!k[1].closest('#mos')){tape={fait:1};valider(k[1])}else tape={but:k[1],t:tps,x:pin[0].ax,y:pin[0].ay}}cibles=[]}
+ if(g==='index')tIdx=tps;if((mode==='index'||(mode==='ouverte'&&tps-tIdx<.7))&&g==='pince'&&pin[0].clic){const k=vus.length===2&&vus.some(s=>s!==pin[0]&&s.q<.42)?null:avantClic(pin[0].clic);if(k)CLK=[tps,k[1],E.sel];if(k&&tps-k[0]<2&&!(tps-CB.t<(k[1]===CB.b&&k[1].matches?.('.fort')?1:.45))){posePoint(k[2],k[3]);if(k[1] instanceof Element){CB.t=tps;CB.b=k[1]}if(k[1] instanceof Element&&!k[1].closest('#mos')){tape={fait:1};valider(k[1])}else tape={but:k[1],t:tps,x:pin[0].ax,y:pin[0].ay}}cibles=[]}
  else if(tape){if(g==='pince'){if(!tape.fait&&(tps-tape.t>1||Math.hypot(pin[0].ax-tape.x,pin[0].ay-tape.y)>(accueil?.018:.04)))tape=null}else if(!tape.fait&&g!=='rien'&&g!=='deux'&&tape.but!=='vide'&&tps-(tape.rel??=tps)<.15);else{if(!tape.fait&&g!=='rien'&&g!=='deux'){valider(tape.but);if(tape.but!=='vide')CLK[3]=1}tape=null}}
  age+=dt;if(mode==='deux'&&g!=='deux'&&!V.mode){if(E.eT<.12||(E.eT<.4&&proche))setE(0);else if(E.eT>.92)setE(1);sortie=0}else sortie=0;if(g!==mode){if(mode==='attrape')tient(false);else if(g==='attrape')tient(true);mode=g;$('geste').dataset.g=g;age=0;prec=null;dwell=0;visait=undefined;$('geste').textContent=accueil&&g==='pince'?'Selecting':g==='deux'&&V.mode?'One hand is enough':NOMS[g];if(g!=='index'){marquer(null);E.hov=null;if(!(g==='pince'&&(accueil||pin[0].clic)))cachePoint()}$('cur').classList.toggle('prise',g==='pince')}
  if(V.mode){if(g==='ouverte'&&mains.length===1&&(vus[0].g!=='poing'||V.mode==='mot'||V.ref)){lach=0;manche(mains[0].l,mains[0].l.map(p=>({x:p.x*asp,y:p.y})))}else{lach+=dt;if(g==='index'||g==='pince'||lach>.3)V.rT*=.9,V.pT*=.9,V.yT*=.9;if(lach>1)lacheMain()}}
@@ -1565,7 +1581,7 @@ async function webcam(){const b=$('go'),er=$('cerr');er.hidden=true;b.disabled=t
   const v=document.createElement('video');v.srcObject=st;v.muted=true;v.playsInline=true;
   try{await v.play();
    if(!det){b.textContent='Loading hand tracking…';const V=await import(MP+'/vision_bundle.mjs'),fs=await V.FilesetResolver.forVisionTasks(MP+'/wasm'),
-     o=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.5,minTrackingConfidence:.5});
+     o=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:.5,minHandPresenceConfidence:.6,minTrackingConfidence:.55});
     det=await V.HandLandmarker.createFromOptions(fs,o('GPU')).catch(()=>V.HandLandmarker.createFromOptions(fs,o('CPU')))}
   }catch(e){st.getTracks().forEach(t=>t.stop());throw e}
   vid=v;vt=-1;tv=performance.now();st.getVideoTracks()[0].onended=coupe;
@@ -1579,7 +1595,7 @@ function lireMains(t){if(!vid||vid.currentTime===vt||vid.readyState<2)return;vt=
  mc.save();mc.translate(w,0);mc.scale(-1,1);mc.filter='saturate(.62) contrast(1.04)';mc.drawImage(vid,0,0,w,h);mc.restore();mc.fillStyle='#0f1c2a4d';mc.fillRect(0,0,w,h);
  const ms=suitMains(r.landmarks.map((l,i)=>{const q=l.map(p=>({x:1-p.x,y:p.y,z:p.z}));q.w=r.worldLandmarks?.[i];return q}));
  const vw=vid.videoWidth/vid.videoHeight;gestes(ms,vw,dt);
- for(const {id,l} of ms)dessineMain(l,suivi[id],w,h,dt);viseur(w,h)}
+ for(const {id,l} of ms)if(!PA[id]?.on)dessineMain(l,suivi[id],w,h,dt);viseur(w,h)}
 // une teinte douce par geste, qui change en fondu
 function dessineMain(l,q,w,h,dt){const g=DZ.on?'zoom':q?.g,but=TEINTE[g]||TEINTE.ouverte,u=w/288,pt=k=>[l[k].x*w,l[k].y*h],m=q?(q.co??=[...but]):but;if(q)for(let i=0;i<3;i++)m[i]+=(but[i]-m[i])*(1-Math.exp(-dt*14));
  const c=a=>`rgba(${m.map(Math.round)},${a})`,rond=(k,r)=>{mc.beginPath();mc.arc(...pt(k),r*u,0,7)};mc.save();mc.lineCap=mc.lineJoin='round';
@@ -1646,7 +1662,7 @@ const PISTON=[['Intake','Emme','Admission',"The piston moves away and air fills 
  ['Exhaust','Egzoz','Échappement',"The piston comes back again and pushes the burnt gas out. Then the cycle restarts.","Piston yeniden gelir ve yanmış gazı dışarı atar. Sonra çevrim yeniden başlar.","Le piston revient encore et chasse les gaz brûlés. Puis le cycle recommence."]];
 const TITRES={vol:['Fly it','Uçur','Piloter'],mot:['Run the engine','Motoru çalıştır','Faire tourner le moteur'],r:['Roll','Yatış','Roulis'],p:['Pitch','Yunuslama','Tangage'],y:['Yaw','Sapma','Lacet'],gaz:['Throttle','Gaz','Gaz'],
  aideV:["Drag the aircraft, use the arrow keys, or open one hand: tilt it to roll, raise it for nose up, move it sideways to yaw.","Uçağı sürükleyin, ok tuşlarını kullanın veya bir elinizi açın: yatırmak için eğin, burnu kaldırmak için yükseltin, döndürmek için yana kaydırın.","Au choix : glisser l’avion, les flèches du clavier, ou une main ouverte. L’incliner fait rouler, la lever fait monter le nez, la décaler fait tourner."],
- aideM:["Move the slider, or open one hand and raise it for more power.","Kaydırıcıyı oynatın veya bir elinizi açıp güç için yükseltin.","Au choix : le curseur, ou une main ouverte qui se lève pour plus de puissance."],
+ aideM:["Move the slider, or open one hand and slide it to the right for more power.","Kaydırıcıyı oynatın veya bir elinizi açıp güç için sağa kaydırın.","Au choix : le curseur, ou une main ouverte qui glisse vers la droite pour plus de puissance."],
  simp:["The flow is slowed down and simplified.","Akış yavaşlatılmış ve basitleştirilmiştir.","L’écoulement est ralenti et simplifié."]};
 
 // charnières : ligne avant de chaque surface mobile, trouvée dans sa forme
@@ -1890,10 +1906,11 @@ function range(){const o=CK.mq.matches;if(o===CK.on)return;CK.on=o;document.body
  let t='';for(let i=0;i<=10;i++){const a=(-220+i*26)*PI/180;t+=`<path class="${i>8?'z':''}" d="M${100+87*Math.cos(a)} ${100+87*Math.sin(a)}L${100+76*Math.cos(a)} ${100+76*Math.sin(a)}"/>`}
  $('ig2').innerHTML=`<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="98" fill="#fff"/><g class="gr">${t}</g><g id="ai"><path d="M100 100L166 100" stroke="#c8151c" stroke-width="5" stroke-linecap="round"/></g><circle cx="100" cy="100" r="8" fill="#1d1d1f"/><text id="gv" x="100" y="152" text-anchor="middle"></text></svg><b id="gt"></b>`}
 CK.mq.addEventListener('change',range);
+function rangePv(){if(CK.on)$('avs').style.left=28+$('avp').offsetWidth+8+'px';else $('avs').style.left=''}
 function cadrans(){if(!CK.on||!V.mode)return;if(V.mode==='vol'){$('hr').setAttribute('transform',`rotate(${(-V.r*.55/PI*180).toFixed(1)} 100 100)`);$('ht').setAttribute('transform',`translate(0 ${(V.al/PI*180*2.4).toFixed(1)})`)}
  else if(V.mode!=='mot')return;const mot=V.mode==='mot',n=mot?V.thr:clamp((V.nL??1)/10),z=mot&&!!A.mc?.pc,tx=mot?Math.round(V.thr*100)+' %':(Math.round((V.nL??1)*10)/10).toLocaleString(langue,{minimumFractionDigits:1})+' g',gt=L3(mot?TITRES.gaz:['Load factor','Yük katsayısı','Facteur de charge']);
  $('ai').setAttribute('transform',`rotate(${(-220+260*n).toFixed(1)} 100 100)`);if($('gv').textContent!==tx)$('gv').textContent=tx;if($('gt').textContent!==gt)$('gt').textContent=gt;$('ig2').classList.toggle('sans',!z)}
-function posForces(){cadrans();const vu=V.mode==='vol'&&V.lv>.4;if(!vu)FL4.g.visible=false;const pris=[];for(const k in FL4.o){const x=FL4.o[k],on=vu&&x.a.visible;x.e.hidden=!on;if(!on)continue;vv.copy(x.b).project(cam);const w=(x.w=x.e.offsetWidth)/2;let X=clamp((vv.x+1)/2*innerWidth,w+6,innerWidth-w-6-(CK.on?0:innerWidth>700?390:0)),Y=clamp((1-vv.y)/2*innerHeight,CK.on?172:innerWidth>700&&innerHeight>500?(X-w<560?112:84):132,innerHeight-(CK.on?230:20));for(const p of pris)if(Math.abs(p[0]-X)<w+p[2]+4&&Math.abs(p[1]-Y)<26)Y=p[1]+(Y>=p[1]?27:-27);pris.push([X,Y,w]);x.e.style.translate=(X-w).toFixed(0)+'px '+(Y-12).toFixed(0)+'px';const tx=L3(FT[k])+(k==='L'&&V.nL!==undefined?' '+(Math.round(V.nL*10)/10).toLocaleString(langue)+L3(FT.fois):'');if(x.e.textContent!==tx)x.e.textContent=tx}}
+function posForces(){cadrans();rangePv();const vu=V.mode==='vol'&&V.lv>.4;if(!vu)FL4.g.visible=false;const pris=[];for(const k in FL4.o){const x=FL4.o[k],on=vu&&x.a.visible;x.e.hidden=!on;if(!on)continue;vv.copy(x.b).project(cam);const w=(x.w=x.e.offsetWidth)/2;let X=clamp((vv.x+1)/2*innerWidth,w+6,innerWidth-w-6-(CK.on?0:innerWidth>700?390:0)),Y=clamp((1-vv.y)/2*innerHeight,CK.on?172:innerWidth>700&&innerHeight>500?(X-w<560?112:84):132,innerHeight-(CK.on?230:20));for(const p of pris)if(Math.abs(p[0]-X)<w+p[2]+4&&Math.abs(p[1]-Y)<26)Y=p[1]+(Y>=p[1]?27:-27);pris.push([X,Y,w]);x.e.style.translate=(X-w).toFixed(0)+'px '+(Y-12).toFixed(0)+'px';const tx=L3(FT[k])+(k==='L'&&V.nL!==undefined?' '+(Math.round(V.nL*10)/10).toLocaleString(langue)+L3(FT.fois):'');if(x.e.textContent!==tx)x.e.textContent=tx}}
 $('tog').onclick=e=>{const k=e.target.dataset?.k;if(k){V[k]=!V[k];dessineCarte()}};
 
 /* ---------- 11. Visite guidée ---------- */
